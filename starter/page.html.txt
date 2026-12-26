@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><base target="_blank">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:500 17px/1.6 Pretendard,'Malgun Gothic',sans-serif;color:#171a21;background:#f1f3f7;word-break:keep-all;padding:clamp(28px,7vh,72px) 18px 40px}
+main{max-width:520px;margin:auto}h1{font-size:clamp(28px,7vw,38px);line-height:1.25;letter-spacing:-.03em;text-align:center;margin-bottom:24px}
+nav{display:flex;gap:4px;width:max-content;margin:0 auto 24px;padding:5px;border-radius:99px;background:#fff}
+button{font:700 16px/1.3 Pretendard,'Malgun Gothic',sans-serif;border:0;border-radius:99px;padding:12px 22px;background:none;color:#596070;cursor:pointer}
+button[aria-pressed=true],.go{background:#171a21;color:#fff}.go{width:100%;padding:16px;margin-top:6px;font-size:17px}.go:disabled{opacity:.5}
+form,.card{display:grid;gap:18px;padding:28px 24px;border-radius:26px;background:#fff}
+label,fieldset{display:grid;gap:7px;border:0;padding:0;font-weight:700}legend{margin-bottom:7px}
+input,textarea{width:100%;font:500 17px/1.5 Pretendard,'Malgun Gothic',sans-serif;padding:13px 16px;border:1.5px solid #d3d8e1;border-radius:14px;background:#fff;color:inherit}
+textarea{min-height:104px;resize:vertical}.picks{display:flex;flex-wrap:wrap;gap:8px}.picks label{position:relative;display:block}
+.picks input{position:absolute;inset:0;opacity:0;cursor:pointer}.picks span{display:block;padding:11px 20px;border-radius:99px;background:#eef0f4}
+.picks input:checked+span{background:#2b5fd9;color:#fff}input[type=file]{font-size:15px;border-style:dashed}:focus-visible,.picks input:focus-visible+span{outline:3px solid #8fb0ff;outline-offset:2px}
+.say{min-height:27px;margin-top:14px;text-align:center;font-weight:700}.card{margin-top:14px;gap:0;animation:up .5s cubic-bezier(.16,1,.3,1)}
+.card div{display:flex;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid #e8ebf0}.card div:first-child{border:0}
+dt{color:#667085;flex:none}dd{font-weight:700;text-align:right;overflow-wrap:anywhere}footer{margin-top:30px;text-align:center;font-size:14px;color:#667085}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main><h1 id="title">불러오는 중이에요</h1>
+<nav hidden><button type="button" data-tab="find" aria-pressed="true">내 정보</button><button type="button" data-tab="send" aria-pressed="false">제출하기</button></nav>
+<form id="find" hidden><label>이름<input name="name" maxlength="20" required autocomplete="off"></label><label>소속교<input name="school" maxlength="30" autocomplete="off" placeholder="같은 이름이 있을 때만"></label><label id="code">확인번호<input name="code" maxlength="20" inputmode="numeric" autocomplete="off"></label><button class="go">찾기</button></form>
+<form id="send" hidden><label>소속교<input name="school" maxlength="30" required></label><label>이름<input name="name" maxlength="20" required></label><div id="asks" style="display:grid;gap:18px"></div><button class="go">제출하기</button></form>
+<p class="say" id="say" role="status"></p><div id="out"></div><footer>안내받은 선생님만 써 주세요.<br>무단 배포 및 공유를 절대 금지합니다.</footer></main>
+<script>
+const $ = id => document.getElementById(id), say = t => $('say').textContent = t || '';
+const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+const call = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+const oops = e => say(String(e.message || e).replace(/^(Error|Exception): /, ''));
+let fields = [], types = [], mb = 10;
+function tab(k) {
+  ['find', 'send'].forEach(x => $(x).hidden = x !== k); $('out').replaceChildren(); say();
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k));
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+function ask(f, i) {
+  if (f.file) { const l = el('label', f.label), t = el('input'); t.type = 'file'; t.name = 'q' + i; t.accept = types.map(x => '.' + x).join(); l.append(t); return l; }
+  if (!f.opts.length) { const l = el('label', f.label), t = el(/말|내용|의견|이유/.test(f.label) ? 'textarea' : 'input'); t.name = 'q' + i; t.maxLength = 1000; l.append(t); return l; }
+  const box = el('fieldset'), row = el('div'); row.className = 'picks'; box.append(el('legend', f.label), row);
+  f.opts.forEach(o => { const l = el('label'), r = el('input'); r.type = 'radio'; r.name = 'q' + i; r.value = o; r.required = true; l.append(r, el('span', o)); row.append(l); });
+  return box;
+}
+const load = f => new Promise((ok, no) => {
+  if (!f || !f.size) return ok('');
+  if (f.size > mb * 1048576) return no(new Error('파일이 너무 커요. ' + mb + 'MB까지 올릴 수 있어요'));
+  const r = new FileReader(); r.onerror = () => no(new Error('파일을 읽지 못했어요')); r.onload = () => ok({name: f.name, type: f.type, data: String(r.result).split(',')[1]}); r.readAsDataURL(f);
+});
+async function work(form, wait, job) {
+  const b = form.querySelector('.go'); b.disabled = true; say(wait); $('out').replaceChildren();
+  try { await job(new FormData(form)); } catch (e) { oops(e); }
+  b.disabled = false;
+}
+$('find').onsubmit = e => { e.preventDefault(); work(e.target, '찾고 있어요', async d => {
+  const r = await call('find', d.get('name'), d.get('school'), d.get('code') || ''); say(r.say);
+  (r.rows || []).forEach(row => { const c = el('dl'); c.className = 'card'; row.forEach(([k, v]) => { const x = el('div'); x.append(el('dt', k), el('dd', v)); c.append(x); }); $('out').append(c); });
+}); };
+$('send').onsubmit = e => { e.preventDefault(); const form = e.target; work(form, '보내고 있어요', async d => {
+  const answers = {};
+  for (let i = 0; i < fields.length; i++) answers[fields[i].key] = fields[i].file ? await load(d.get('q' + i)) : d.get('q' + i) || '';
+  await call('send', d.get('school'), d.get('name'), answers);
+  form.reset(); say('제출했어요. 고맙습니다');
+}); };
+call('info').then(r => {
+  $('title').textContent = document.title = r.title; fields = r.fields; types = r.types; mb = r.mb; $('code').hidden = !r.code;
+  $('asks').replaceChildren(...fields.map(ask)); document.querySelector('nav').hidden = !r.list; tab(r.list ? 'find' : 'send');
+}).catch(oops);
+</script></body></html>

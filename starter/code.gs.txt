@@ -1,0 +1,111 @@
+/* 선생님이 낸 내용을 내 구글 시트로 받는 코드. 화면은 index.html 파일에 따로 있어요. 둘 다 붙여넣어야 해요
+   1. 배포한 링크를 한 번 열면 "제출" 시트가 저절로 생겨요.
+   2. 받을 칸은 "제출" 시트의 첫 줄이에요. 첫 줄을 고치면 화면의 칸도 바뀌어요.
+      참석 여부(참석/불참) → 고르는 단추 | 계획서(파일) → 파일 올리는 칸 | 그냥 쓰면 → 적는 칸
+   3. 화면 제목은 구글 시트 파일 이름이에요. */
+const COLUMNS = ['소속교', '이름', '참석 여부(참석/불참)', '하고 싶은 말'];
+const LIST = '명단', INBOX = '제출', TIME = '제출 시각';
+const FILES = ['pdf', 'hwp', 'hwpx', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png'], MAX_MB = 10;
+
+// 선생님마다 자기 정보를 찾아보게 하고 싶을 때만 한 번 실행해요
+function makeList() {
+  makeSheet_(SpreadsheetApp.getActiveSpreadsheet(), LIST, [
+    ['소속교', '이름', '확인번호', '연수 날짜', '장소'],
+    ['가람초', '김하늘', '1234', '3월 12일 14:00', '연수원 201호'],
+    ['나래중', '이바다', '5678', '3월 13일 14:00', '연수원 305호']]);
+}
+function makeSheet_(book, name, rows) {
+  if (book.getSheetByName(name)) return; // 이미 있으면 건드리지 않아요
+  const sheet = book.insertSheet(name);
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat('@');
+  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  sheet.getRange(1, 1, 1, rows[0].length).setFontWeight('bold').setBackground('#e8eefc');
+  sheet.setFrozenRows(1);
+}
+
+function doGet() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { makeSheet_(SpreadsheetApp.getActiveSpreadsheet(), INBOX, [[TIME, ...COLUMNS]]); } finally { lock.releaseLock(); }
+  let page;
+  try { page = HtmlService.createHtmlOutputFromFile('index'); }
+  catch (e) { return HtmlService.createHtmlOutput('<h2>화면 파일이 없어요</h2><p>Apps Script에서 파일 옆 + → HTML을 누르고 이름을 index로 지은 뒤, 받은 index.html을 붙여넣고 저장하세요. 그다음 배포 관리에서 새 버전으로 배포해 주세요.</p>'); }
+  return page
+    .setTitle(SpreadsheetApp.getActiveSpreadsheet().getName())
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+const bare_ = s => String(s == null ? '' : s).replace(/\s/g, '');
+const school_ = s => bare_(s).replace(/등?학교$/, '');
+const code_ = s => bare_(s).replace(/^0+(?=.)/, '');
+function table_(name) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!sheet || !sheet.getLastRow()) return {sheet, head: [], rows: []};
+  const all = sheet.getDataRange().getDisplayValues();
+  return {sheet, head: all[0].map(h => h.trim()), rows: all.slice(1)};
+}
+const at_ = head => ({name: head.findIndex(h => /이름|성명/.test(h)), school: head.findIndex(h => /소속|학교/.test(h)), code: head.indexOf('확인번호')});
+function field_(h) {
+  if (/\(파일\)$/.test(h)) return {key: h, label: h.replace(/\s*\(파일\)$/, ''), opts: [], file: true};
+  const m = h.match(/^(.*?)\s*\(([^()]*\/[^()]*)\)$/);
+  return {key: h, label: m ? m[1] : h, opts: m ? m[2].split('/').map(s => s.trim()).filter(String) : []};
+}
+function questions_(head) {
+  const at = at_(head);
+  return head.map(field_).filter((f, i) => f.key && f.key !== TIME && i !== at.name && i !== at.school);
+}
+
+// 화면이 부르는 함수 셋. 이름 끝에 _ 가 붙은 함수는 밖에서 부를 수 없어요
+function info() {
+  const list = table_(LIST), inbox = table_(INBOX);
+  return {title: SpreadsheetApp.getActiveSpreadsheet().getName(), list: at_(list.head).name >= 0, code: at_(list.head).code >= 0, fields: questions_(inbox.head), types: FILES, mb: MAX_MB};
+}
+function find(name, school, code) {
+  const {head, rows} = table_(LIST), at = at_(head);
+  if (at.name < 0) throw new Error('"명단" 시트의 첫 줄에 "이름" 칸이 있어야 해요');
+  if (!bare_(name)) return {say: '이름을 적어 주세요'};
+  const cache = CacheService.getScriptCache(), key = 'miss ' + bare_(name).slice(0, 40), miss = Number(cache.get(key)) || 0;
+  let mine = rows.filter(r => bare_(r[at.name]) === bare_(name));
+  if (at.school >= 0 && bare_(school)) mine = mine.filter(r => school_(r[at.school]) === school_(school));
+  if (at.code >= 0) {
+    if (miss >= 5) return {say: '여러 번 틀렸어요. 10분 뒤에 다시 해 주세요'};
+    mine = mine.filter(r => bare_(r[at.code]) && code_(r[at.code]) === code_(code));
+    if (!mine.length) { cache.put(key, String(miss + 1), 600); return {say: '이름이나 확인번호가 맞지 않아요'}; }
+  }
+  if (!mine.length) return {say: '명단에 없어요. 이름과 소속교를 확인해 주세요'};
+  if (at.school >= 0 && new Set(mine.map(r => school_(r[at.school]))).size > 1) return {say: '같은 이름이 있어요. 소속교도 적어 주세요'};
+  return {rows: mine.map(r => head.map((h, i) => [h, r[i]]).filter((x, i) => x[0] && x[1] && i !== at.code))};
+}
+function send(school, name, answers) {
+  const clean = s => String(s == null ? '' : s).trim().slice(0, 1000);
+  if (!clean(school) || !clean(name)) throw new Error('소속교와 이름을 적어 주세요');
+  const {sheet, head} = table_(INBOX), at = at_(head);
+  if (!sheet || !head.length) throw new Error('"제출" 시트가 없어요. 링크를 다시 열어 주세요');
+  const row = head.map((h, i) => {
+    if (h === TIME) return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+    if (i === at.school || i === at.name) return "'" + clean(i === at.school ? school : name);
+    const f = field_(h), v = (answers || {})[h];
+    if (f.file) { if (v && v.data) checkFile_(v); return v && v.data ? v : ''; }
+    if (f.opts.length && !f.opts.includes(clean(v))) throw new Error('"' + f.label + '"을 골라 주세요');
+    return clean(v) ? "'" + clean(v) : ''; // 앞의 ' 는 시트에 보이지 않아요. 전화번호의 0을 지키고 수식이 실행되지 않게 해요
+  }).map(v => v && v.data ? "'" + saveFile_(v, clean(school) + '_' + clean(name)) : v);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000); // 여러 명이 한꺼번에 내도 한 줄씩 차례로 적어요
+  try {
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return true;
+}
+
+// 올린 파일은 내 드라이브의 폴더에 나만 보게 저장하고, 시트에는 링크를 적어요
+function checkFile_(f) {
+  if (!FILES.includes(String(f.name || '').split('.').pop().toLowerCase())) throw new Error('올릴 수 없는 파일이에요. 한글, PDF, 엑셀, 사진 파일을 골라 주세요');
+  if (String(f.data).length > MAX_MB * 1024 * 1024 * 1.37) throw new Error('파일이 너무 커요. ' + MAX_MB + 'MB까지 올릴 수 있어요');
+}
+function saveFile_(f, who) {
+  const memo = PropertiesService.getScriptProperties(), id = memo.getProperty('folder');
+  const folder = id ? DriveApp.getFolderById(id) : DriveApp.createFolder(SpreadsheetApp.getActiveSpreadsheet().getName() + ' 제출 파일');
+  if (!id) memo.setProperty('folder', folder.getId());
+  return folder.createFile(Utilities.newBlob(Utilities.base64Decode(f.data), f.type || 'application/octet-stream', (who + '_' + f.name).slice(-150))).getUrl();
+}

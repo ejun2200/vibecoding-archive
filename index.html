@@ -20,7 +20,7 @@
       <p class="lead">마음에 드는 예시를 <b>열어 보고</b>, <b>프롬프트를 복사</b>해 내 수업에 맞게 바꿔 보세요.</p>
     </div>
     <div class="how"><span>① 열어 보기로 직접 해 보기</span><span>② 프롬프트 복사</span><span>③ Code 탭에 붙여넣고 <b>[ ]</b> 칸만 내 것으로</span></div>
-    <nav class="jump"><a href="#play">놀이형</a><a href="#show">보여주기형</a><a href="#collect">모아두기형</a><a href="#auto">업무자동화형</a></nav>
+    <nav class="jump"><a href="#play">놀이형</a><a href="#show">보여주기형</a><a href="#collect">모아두기형</a><a href="#auto">업무자동화형</a><a href="#kit">업무용 완성 파일</a></nav>
   </header>
   <section class="sec play" id="play">
     <h2>놀이형 (게임)</h2>
@@ -485,6 +485,16 @@ JS (기능): [ Open-Meteo 무료 날씨·대기질 API(키 없음)로 30분마�
       </article>
     </div>
   </section>
+  <section class="kit" id="kit">
+    <h2>업무용 완성 파일</h2>
+    <p class="desc">연수 실습에서 쓰는 네 가지예요. 이름만 내 것으로 바꿔 쓰세요.</p>
+    <div class="kits">
+      <article><img src="starter/img/tool-work.webp" alt="연간 업무 아카이브 화면" loading="lazy"><h3>연간 업무 아카이브</h3><p>일 년 업무가 한눈에</p><div class="btns"><a class="btn open" href="starter/work.html" target="_blank" rel="noopener">열어 보기 ↗</a><a class="btn copy" href="starter/work.html" download="work.html">파일 받기</a></div></article>
+      <article><img src="starter/img/tool-faq.webp" alt="나만의 민원비서 화면" loading="lazy"><h3>나만의 민원비서</h3><p>근거와 답변을 바로</p><div class="btns"><a class="btn open" href="starter/faq.html" target="_blank" rel="noopener">열어 보기 ↗</a><a class="btn copy" href="starter/faq.html" download="faq.html">파일 받기</a></div></article>
+      <article><img src="starter/img/tool-qna.webp" alt="업무 Q&amp;A 모음 화면" loading="lazy"><h3>업무 Q&amp;A 모음</h3><p>자주 묻는 질문 안내</p><div class="btns"><a class="btn open" href="starter/qna.html" target="_blank" rel="noopener">열어 보기 ↗</a><a class="btn copy" href="starter/qna.html" download="qna.html">파일 받기</a></div></article>
+      <article><img src="starter/img/tool-board.webp" alt="우리 팀 보드 화면" loading="lazy"><h3>우리 팀 보드</h3><p>공지, 마감, 제출을 한곳에</p><div class="btns"><a class="btn open" href="starter/board.html" target="_blank" rel="noopener">열어 보기 ↗</a><a class="btn copy" href="starter/board.html" download="board.html">파일 받기</a></div></article>
+    </div>
+  </section>
   <footer>예시의 이름·점수는 모두 가상이에요. 실명·학번 대신 모둠 번호나 닉네임으로 써 주세요.</footer>
 </div>
 <div class="toast" id="toast">복사했어요! Code 탭에 붙여넣으세요</div>
@@ -500,7 +510,7 @@ async function copyText(t){
   try { ok = document.execCommand('copy'); } catch (e) {}
   ta.remove(); return ok;
 }
-document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+document.querySelectorAll('button.copy').forEach(b => b.addEventListener('click', async () => {
   const ok = await copyText(P[b.dataset.k]);
   if (ok) { b.classList.add('done'); b.textContent = '복사됨 ✓'; setTimeout(() => { b.classList.remove('done'); b.textContent = '프롬프트 복사'; }, 1800); say('복사했어요! Code 탭에 붙여넣으세요'); }
   else { b.closest('.card').querySelector('details').open = true; say('복사가 막혔어요. 아래 프롬프트를 직접 선택해 복사해 주세요'); }
