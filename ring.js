@@ -149,6 +149,8 @@
           <a class="rbtn open" href="${esc(it.href)}" target="_blank" rel="noopener">열어 보기 ↗</a>
           <button class="rbtn copy" type="button">프롬프트 복사</button>
         </div></div>`;
+      // A card without a prompt gets no copy button.
+      if (!PROMPTS[it.key]) el.querySelector('.rbtn.copy').hidden = true;
       // On a side card the buttons just bring that card to the front.
       el.querySelector('.rbtn.copy').addEventListener('click', e => { if (i !== front) return; e.stopPropagation(); doCopy(e.currentTarget, it); });
       el.querySelector('.rbtn.open').addEventListener('click', e => { if (i !== front || drag.moved) { e.preventDefault(); return; } e.stopPropagation(); });
