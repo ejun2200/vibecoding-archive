@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>문장 블록 다리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4f4ec;--panel:rgba(30,30,30,.8);--gold:#ffd84a}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#87c5ff;font-family:'Jua',system-ui,sans-serif;color:var(--ink)}
+canvas#gl{position:fixed;inset:0;display:block;cursor:grab}
+canvas#gl:active{cursor:grabbing}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none}
+
+/* pixel button */
+.px{background:#7a7a7a;color:#fff;font-size:20px;padding:12px 26px;border:3px solid #161616;
+  box-shadow:inset -4px -5px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.3);text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.px:hover:not(:disabled){filter:brightness(1.15)}
+.px:active:not(:disabled){box-shadow:inset 4px 5px 0 rgba(0,0,0,.35);transform:translateY(1px)}
+.px.green{background:#4c9e3c}.px.blue{background:#3f6fb5}.px.red{background:#b8463c}.px.gold{background:#c9971e}
+.px.slim{padding:7px 14px;font-size:16px}
+.px.sel{background:#c9971e;outline:3px solid var(--gold)}
+.px small{display:block;font-size:13px;opacity:.85;margin-top:2px}
+
+/* screens */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,30,.35);z-index:20;overflow:auto}
+.card{background:var(--panel);border:4px solid #111;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12),0 10px 0 rgba(0,0,0,.35);padding:22px 28px;max-width:760px;width:100%;text-align:center;margin:auto}
+.logo{font-size:clamp(40px,7vw,66px);line-height:1.05;color:#ffe066;
+  text-shadow:3px 3px 0 #b5651d,6px 6px 0 #6b3a12,9px 9px 0 rgba(0,0,0,.35);letter-spacing:2px}
+.sub{font-family:'Press Start 2P',monospace;font-size:clamp(10px,1.6vw,13px);color:#cfe8ff;margin-top:12px;letter-spacing:2px}
+.how{margin:14px 0 4px;font-size:18px;line-height:1.55;color:#e8e8de}
+.how b{color:#ffe066}
+.step{margin-top:14px;font-size:16px;color:#cfe8ff;text-align:left}
+.step i{font-style:normal;display:inline-block;background:#3f6fb5;border:2px solid #111;padding:0 8px;margin-right:6px}
+.choices{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.choices .px{min-width:150px}
+.field{margin:16px auto 6px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.field input{font-family:inherit;font-size:20px;padding:10px 14px;width:220px;border:3px solid #111;background:#1d1d1d;color:#fff;outline:none;box-shadow:inset 3px 3px 0 rgba(0,0,0,.5)}
+.note{font-size:13px;color:#bdbdb4;margin-top:10px;line-height:1.5}
+.link{background:none;color:#cfe8ff;text-decoration:underline;font-size:15px;margin-top:8px}
+.keys{font-size:15px;color:#e8e8de;margin-top:10px}
+.keys kbd{display:inline-block;font-family:inherit;background:#555;border:2px solid #111;border-bottom-width:4px;padding:0 6px;margin:0 2px;font-size:14px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud .auto{pointer-events:auto}
+.top{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.chip{background:var(--panel);border:3px solid #111;padding:7px 12px;font-size:17px;white-space:nowrap}
+.mean{flex:1;min-width:220px;max-width:700px;margin:0 auto;background:var(--panel);border:3px solid #111;padding:8px 16px;text-align:center;font-size:21px;line-height:1.4}
+.mean small{display:inline-block;background:#4c9e3c;border:2px solid #111;font-size:14px;padding:1px 8px;margin-right:8px;vertical-align:3px}
+.tools{display:flex;gap:8px;align-items:center}
+#built{position:absolute;left:50%;transform:translateX(-50%);top:78px;max-width:96vw;display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#built span{background:rgba(20,20,20,.72);border:2px solid #111;padding:3px 9px;font-size:18px;color:#fff}
+#built span.todo{color:#9a9a90;letter-spacing:2px}
+#built span em{font-style:normal;font-size:12px;display:block;opacity:.9;text-align:center}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;background:var(--panel);border:3px solid #111;padding:6px 16px;font-size:19px;white-space:nowrap;transition:background .2s}
+#tip.near{background:rgba(60,140,50,.92)}
+#tip.go{background:rgba(60,100,170,.92)}
+#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:97vw;background:rgba(25,25,25,.72);border:3px solid #111;padding:5px}
+.slot{position:relative;min-width:64px;min-height:62px;padding:16px 12px 8px;background:#8b8b8b;border:3px solid #111;color:#fff;font-size:19px;line-height:1.15;max-width:260px;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.35);text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.slot:hover{filter:brightness(1.12)}
+.slot .k{position:absolute;left:5px;top:3px;font-family:'Press Start 2P',monospace;font-size:9px;color:#eee}
+.slot.sel{outline:4px solid #fff;background:#a7a7a7;transform:translateY(-4px)}
+.slot.used{display:none}
+.slot.shake{animation:shake .35s;background:#b8463c}
+.slot.glow{outline:4px solid var(--gold);animation:glow .6s ease-in-out infinite alternate}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes glow{to{filter:brightness(1.35)}}
+#help{position:absolute;left:12px;bottom:14px;background:rgba(20,20,20,.6);border:2px solid #111;padding:5px 9px;font-size:13px;line-height:1.6;color:#ddd;max-width:170px}
+#toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:var(--panel);border:3px solid #111;padding:12px 22px;font-size:24px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0 4px;color:#555}
+.stars b{color:var(--gold);text-shadow:3px 3px 0 #7a5a00}
+.struct{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0 8px}
+.struct div{border:3px solid #111;padding:6px 10px 4px;font-size:21px;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.struct div em{display:block;font-style:normal;font-size:14px;opacity:.95;margin-top:2px}
+.done-mean{font-size:19px;color:#d6d6cc;margin-top:6px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+textarea{width:100%;height:220px;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.6;padding:10px;background:#1d1d1d;color:#fff;border:3px solid #111}
+@media (max-width:900px){#help{display:none}}
+@media (max-width:640px){.slot{font-size:16px;min-height:52px}.mean{font-size:17px}.chip{font-size:14px}#tip{font-size:15px;bottom:84px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="top auto">
+    <div class="chip" id="stageChip" style="color:var(--gold)"></div>
+    <div class="mean"><small>뜻</small><span id="meaning"></span></div>
+    <div class="tools">
+      <span class="chip" id="timer">00:00</span>
+      <span class="chip" id="miss">실수 0</span>
+      <button class="px slim gold" id="hintBtn" tabindex="-1">힌트</button>
+      <button class="px slim" id="soundBtn" tabindex="-1" title="소리 켜기/끄기">🔊</button>
+      <button class="px slim" id="homeBtn" tabindex="-1" title="처음 화면">🏠</button>
+    </div>
+  </div>
+  <div id="built"></div>
+  <div id="help"><b>WASD·방향키</b> 이동<br><b>Space</b> 점프 · <b>Shift</b> 달리기<br><b>드래그·Q/E</b> 시점 돌리기<br><b>휠·1~9</b> 블록 고르기<br><b>클릭·F</b> 블록 놓기</div>
+  <div id="tip"></div>
+  <div id="hotbar" class="auto"></div>
+  <div id="toast"></div>
+</div>
+
+<div id="start" class="screen">
+  <div class="card">
+    <div class="logo">문장 블록 다리</div>
+    <div class="sub">SENTENCE · BRIDGE</div>
+    <p class="how">긴 문장을 <b>주어 · 동사 · 목적어 · 보어 · 수식어</b> 덩어리로 나눠 다리를 놓아요.<br>캐릭터를 움직여 다리 끝에서 블록을 놓고, 강 건너 깃발까지 가요!</p>
+    <div class="step"><i>1</i>문장 고르기 · 2025학년도 수능 영어 빈칸 문제</div>
+    <div class="choices" id="sentBtns"></div>
+    <div class="step"><i>2</i>난이도</div>
+    <div class="choices" id="levelBtns"></div>
+    <div class="field">
+      <input id="nick" maxlength="12" placeholder="닉네임 (실명 X)" autocomplete="off">
+      <button class="px green" id="startBtn" style="font-size:24px;padding:12px 36px">시작하기</button>
+    </div>
+    <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Space</kbd> 점프 · 마우스 드래그로 시점 · <kbd>1</kbd>~<kbd>9</kbd> 고르고 <kbd>F</kbd>나 클릭으로 놓기</div>
+    <div><button class="link" id="editBtn">교사용: 문장 바꾸기</button></div>
+    <p class="note">문장 출처: 한국교육과정평가원, 2025학년도 대학수학능력시험 영어 31·32·34번 (정답을 넣은 문장, 해석은 수업용)<br>닉네임과 기록은 이 화면에서만 쓰고, 어디에도 저장하거나 보내지 않아요.</p>
+  </div>
+</div>
+
+<div id="clear" class="screen hidden">
+  <div class="card">
+    <div class="logo" style="font-size:44px">다리 완성!</div>
+    <div class="stars" id="stars"></div>
+    <div class="struct" id="struct"></div>
+    <div class="done-mean" id="doneMean"></div>
+    <div class="row">
+      <button class="px" id="homeBtn2">처음 화면</button>
+      <button class="px green" id="nextBtn">다음 문장 ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="editor" class="screen hidden">
+  <div class="card" style="text-align:left">
+    <div class="logo" style="font-size:34px;text-align:center">문장 바꾸기 (교사용)</div>
+    <p class="how" style="font-size:15px">한 줄에 한 문장이에요. 덩어리는 <b>/</b> 로 나누고, 앞에 <b>성분:</b> 을 붙여요. 뒤에 <b>| 한국어 뜻</b>을 적어요.<br>
+    '어려움'에서 더 잘게 나눌 곳은 덩어리 안에 <b>+</b> 를 넣어요. 성분 이름: 주어, 동사, 목적어, 보어, 수식어, 연결어<br>
+    저장하면 문장 고르기에 <b>'선생님 문장'</b>이 생겨요. 이 기기 브라우저에만 저장돼요.</p>
+    <textarea id="editText" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="px" id="editCancel">닫기</button>
+      <button class="px red" id="editReset">지우기</button>
+      <button class="px green" id="editSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+/* ================= 문장 데이터 ================= */
+const ROLES = {
+  S: { ko: '주어', c: '#3b7be0' }, V: { ko: '동사', c: '#e0483a' }, O: { ko: '목적어', c: '#2f9e44' },
+  C: { ko: '보어', c: '#9b59d0' }, M: { ko: '수식어', c: '#d98b1f' }, J: { ko: '연결어', c: '#6f7a86' }, X: { ko: '덩어리', c: '#6d6d6d' },
+};
+const KO2ROLE = { 주어: 'S', 동사: 'V', 목적어: 'O', 보어: 'C', 수식어: 'M', 연결어: 'J', 접속사: 'J' };
+// 출처: 한국교육과정평가원, 2025학년도 대학수학능력시험 영어 (빈칸 문장에 정답을 넣음. 해석은 수업용으로 작성)
+const SENTENCES = [
+  { name: '31번', sub: '문학과 언어 학습', ko: '문학은 독자에게 불러일으키는 개인적 몰입 때문에 언어 학습 과정에 도움이 될 수 있다.', chunks: [
+    { r: 'S', t: 'Literature' },
+    { r: 'V', t: 'can be' },
+    { r: 'C', t: 'helpful' },
+    { r: 'M', t: 'in the language learning process' },
+    { r: 'M', t: 'because of the personal involvement it fosters in readers', fine: ['because of the personal involvement', 'it fosters in readers'] },
+  ]},
+  { name: '32번', sub: '비판적 사고', ko: "하지만 그것(비판적 사고)을 불완전하게 갖추는 것조차 사람을 '자극에 이끌리는' 부담에서 벗어나게 해 준다.", chunks: [
+    { r: 'J', t: 'But' },
+    { r: 'S', t: 'even imperfect possession of it', fine: ['even imperfect possession', 'of it'] },
+    { r: 'V', t: 'frees' },
+    { r: 'O', t: 'a person' },
+    { r: 'M', t: "from the burden of being 'stimulus-driven'", fine: ['from the burden', "of being 'stimulus-driven'"] },
+  ]},
+  { name: '34번', sub: '규칙과 역할', ko: '중앙 집중적이고 공식적인 규칙은 역할과 관행을 확립함으로써 생산적인 활동을 촉진할 수 있다.', chunks: [
+    { r: 'S', t: 'Centralized, formal rules' },
+    { r: 'V', t: 'can facilitate' },
+    { r: 'O', t: 'productive activity' },
+    { r: 'M', t: 'by establishing roles and practices', fine: ['by establishing', 'roles and practices'] },
+  ]},
+];
+const LEVELS = [
+  { name: '쉬움', sub: '큰 덩어리 + 성분 이름' },
+  { name: '보통', sub: '큰 덩어리' },
+  { name: '어려움', sub: '더 작은 덩어리' },
+];
+const LS_KEY = 'sentence-bridge-chunks';
+function loadCustom() {
+  try { const t = localStorage.getItem(LS_KEY); return t ? parseLines(t) : []; } catch (e) { return []; }
+}
+function parseLines(text) {
+  const out = [];
+  text.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+    const [left, ko] = line.split('|').map(s => (s || '').trim());
+    const chunks = (left || '').split('/').map(s => s.trim()).filter(Boolean).map(s => {
+      const m = s.match(/^(주어|동사|목적어|보어|수식어|연결어|접속사)\s*[:：]\s*(.+)$/);
+      const body = m ? m[2] : s, r = m ? KO2ROLE[m[1]] : 'X';
+      const fine = body.split('+').map(x => x.trim()).filter(Boolean);
+      return fine.length > 1 ? { r, t: fine.join(' '), fine } : { r, t: body };
+    });
+    if (chunks.length >= 2) out.push({ ko: ko || '', chunks });
+  });
+  return out.map((s, i) => ({ name: `선생님 ${i + 1}`, sub: '직접 넣은 문장', ...s }));
+}
+function chunksFor(s, level) {
+  const out = [];
+  s.chunks.forEach(c => { if (level === 2 && c.fine) c.fine.forEach(t => out.push({ t, r: c.r })); else out.push({ t: c.t, r: c.r }); });
+  return out;
+}
+const fullText = s => s.chunks.map(c => c.t).join(' ');
+const chunkW = t => Math.max(2, Math.min(7, Math.ceil(t.length / 6.5) + 1));
+
+/* ================= 소리 ================= */
+let ac = null, soundOn = true;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); }
+function tone(f, d = .12, type = 'square', v = .08, f2 = null, when = 0) {
+  if (!soundOn || !ac) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+function noise(dur, freq, vol) {
+  if (!soundOn || !ac) return;
+  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
+}
+const sfx = {
+  pick: () => tone(660, .06, 'square', .05),
+  place: () => { noise(.12, 700, .5); tone(180, .1, 'triangle', .1, 90); },
+  wrong: () => tone(160, .25, 'sawtooth', .07, 90),
+  clear: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .18, 'square', .06, null, i * .11)),
+  step: () => tone(110 + Math.random() * 30, .04, 'triangle', .045),
+  jump: () => tone(300, .09, 'square', .035, 460),
+  splash: (v = .5) => { noise(.45, 1100, v); tone(420, .2, 'sine', .05 * v, 160); },
+};
+
+/* ================= 3D 세계 ================= */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const SKY = 0x8fcbff;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 32, 85);
+const camera = new THREE.PerspectiveCamera(50, 1, .1, 300);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6b40, .9));
+const sun = new THREE.DirectionalLight(0xfff4dd, .75); sun.position.set(12, 24, 14); scene.add(sun);
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rgb(hex, k) { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255; const c = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${c(r)},${c(g)},${c(b)})`; }
+function pixTex(seed, fn, size = 16) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), R = rng(seed);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { g.fillStyle = fn(x, y, R); g.fillRect(x, y, 1, 1); }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t;
+}
+const T = {
+  grassTop: pixTex(1, (x, y, R) => rgb(0x62b33d, .82 + R() * .3)),
+  grassSide: pixTex(2, (x, y, R) => { const edge = 3 + ((x * 7) % 3 === 0 ? 1 : 0) + (x % 5 === 1 ? 1 : 0); return y < edge ? rgb(0x62b33d, .8 + R() * .3) : rgb(0x8a5a32, .78 + R() * .35); }),
+  dirt: pixTex(3, (x, y, R) => rgb(0x8a5a32, .75 + R() * .38)),
+  stone: pixTex(4, (x, y, R) => { const v = R(); return rgb(0x8d8d8d, v < .12 ? .7 : .86 + R() * .22); }),
+  log: pixTex(5, (x, y, R) => rgb(0x6b4a2b, (x % 4 === 0 ? .72 : .92) + R() * .15)),
+  logTop: pixTex(6, (x, y, R) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return d > 6.5 ? rgb(0x6b4a2b, .9) : rgb(0xb88a52, (Math.round(d) % 2 ? .85 : 1) + R() * .08); }),
+  leaves: pixTex(7, (x, y, R) => { const v = R(); return v < .14 ? rgb(0x2a5f22, .8) : rgb(0x3f8f2f, .82 + R() * .3); }),
+  sand: pixTex(8, (x, y, R) => rgb(0xd9c98f, .82 + R() * .22)),
+  gravel: pixTex(9, (x, y, R) => rgb([0x8a8580, 0x6f6a66, 0xa39d96][Math.floor(R() * 3)], .85 + R() * .2)),
+  water: pixTex(10, (x, y, R) => { const v = Math.sin(x * .8 + y * .3) + R() * .8; return v > 1.1 ? '#7fc4ff' : v > .3 ? '#3f8fe8' : '#2f73d0'; }),
+  plank: pixTex(11, (x, y, R) => { const row = Math.floor(y / 4), seam = (x + row * 6) % 16 === 0; return (y % 4 === 3 || seam) ? rgb(0x7d5a30, .9) : rgb(0xb98a4e, .9 + R() * .15); }),
+};
+T.water.wrapS = T.water.wrapT = THREE.RepeatWrapping;
+const M = {};
+for (const k in T) M[k] = new THREE.MeshLambertMaterial({ map: T[k] });
+M.water = new THREE.MeshLambertMaterial({ map: T.water, transparent: true, opacity: .74, depthWrite: false });
+M.cloud = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x666666 });
+M.mount = new THREE.MeshLambertMaterial({ color: 0x8fb4a0 });
+M.snow = new THREE.MeshLambertMaterial({ color: 0xf2f6ff });
+M.drop = new THREE.MeshBasicMaterial({ color: 0xbfe6ff });
+M.lily = new THREE.MeshLambertMaterial({ color: 0x3f9a3a });
+M.weed = new THREE.MeshLambertMaterial({ color: 0x2f7d3a });
+M.pole = new THREE.MeshLambertMaterial({ color: 0xe8e8e8 });
+M.gold = new THREE.MeshLambertMaterial({ color: 0xf2c230, emissive: 0x5a4200 });
+const grassMats = [M.grassSide, M.grassSide, M.grassTop, M.dirt, M.grassSide, M.grassSide];
+const logMats = [M.log, M.log, M.logTop, M.logTop, M.log, M.log];
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+/* 세계 좌표: 강은 x ∈ [0, B], 다리는 z ∈ [-1.5, 1.5], 땅 윗면 y = 0 */
+const BANK = 14, Z0 = -16, Z1 = 10, PZ0 = -11, PZ1 = 6, BOTTOM = -8, BED = -6, WATER_TOP = -3.2, BRIDGE_HALF = 1.5;
+let world = null, B = 8, slots = [], placedEnd = 0, terrain = new Map(), walls = new Set(), fishes = [], weeds = [], lilies = [], flag = null, trees = [];
+const key = (x, z) => x + ',' + z;
+
+function instanced(list, mat) {
+  if (!list.length) return null;
+  const im = new THREE.InstancedMesh(BOX, mat, list.length), m = new THREE.Matrix4();
+  list.forEach((p, i) => { m.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, m); });
+  im.instanceMatrix.needsUpdate = true; return im;
+}
+function terr(cx, cz) { const v = terrain.get(key(cx, cz)); return v === undefined ? -99 : v; }
+
+function buildWorld(widths) {
+  if (world) scene.remove(world);
+  world = new THREE.Group(); scene.add(world);
+  B = widths.reduce((a, w) => a + w, 0);
+  let x = 0; slots = widths.map(w => { const s = { x0: x, w }; x += w; return s; });
+  placedEnd = 0; terrain = new Map(); walls = new Set(); fishes = []; weeds = []; lilies = []; trees = [];
+  const R = rng(B * 31 + 7);
+  const sides = [[-BANK, 0], [B, B + BANK]];
+  for (const [xa, xb] of sides) for (let cx = xa; cx < xb; cx++) for (let cz = Z0; cz < Z1; cz++) {
+    const back = cz < -6, farX = cx < -9 || cx > B + 9;
+    terrain.set(key(cx, cz), back || (farX && cz < -2) ? Math.floor(R() * 2.6) : 0);
+  }
+  const grass = [], dirt = [], stone = [], logs = [], leaves = [];
+  for (const [xa, xb] of sides) for (let cx = xa; cx < xb; cx++) for (let cz = Z0; cz < Z1; cz++) {
+    const top = terr(cx, cz);
+    const edge = cx === xa || cx === xb - 1 || cz === Z0 || cz === Z1 - 1;
+    const nmin = Math.min(terr(cx - 1, cz), terr(cx + 1, cz), terr(cx, cz - 1), terr(cx, cz + 1));
+    for (let y = BOTTOM; y < top; y++) {
+      if (!(y === top - 1 || edge || nmin <= y)) continue;
+      const p = [cx + .5, y + .5, cz + .5];
+      if (y === top - 1) grass.push(p); else if (y >= top - 3) dirt.push(p); else stone.push(p);
+    }
+  }
+  // trees (walls you can't walk through)
+  const treeAt = [[-11, -9], [-7, -12], [-3, -9], [-13, -5], [B + 3, -9], [B + 9, -3], [B + 11, 3], [B + 7, -8]];
+  for (const [tx, tz] of treeAt) {
+    const base = terr(tx, tz), h = 4 + Math.floor(R() * 2);
+    walls.add(key(tx, tz)); trees.push({ x: tx + .5, z: tz + .5, base, h });
+    for (let y = base; y < base + h; y++) logs.push([tx + .5, y + .5, tz + .5]);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = h - 2; dy <= h; dy++) {
+      if (Math.abs(dx) + Math.abs(dz) > (dy === h ? 1 : 3)) continue;
+      if (dx === 0 && dz === 0 && dy < h) continue;
+      leaves.push([tx + dx + .5, base + dy + .5, tz + dz + .5]);
+    }
+  }
+  // riverbed
+  const sand = [], gravel = [];
+  for (let cx = 0; cx < B; cx++) for (let cz = Z0; cz < Z1; cz++) (R() < .25 ? gravel : sand).push([cx + .5, BED - .5, cz + .5]);
+  const g = instanced(grass, grassMats); if (g) world.add(g);
+  [[dirt, M.dirt], [stone, M.stone], [logs, logMats], [leaves, M.leaves], [sand, M.sand], [gravel, M.gravel]].forEach(([l, m]) => { const im = instanced(l, m); if (im) world.add(im); });
+  // water
+  const water = new THREE.Mesh(new THREE.BoxGeometry(B, WATER_TOP - BED, Z1 - Z0), M.water);
+  water.position.set(B / 2, (WATER_TOP + BED) / 2, (Z0 + Z1) / 2); water.renderOrder = 2; world.add(water);
+  T.water.repeat.set(B / 2, (Z1 - Z0) / 2);
+  // seaweed
+  for (let i = 0; i < Math.max(6, B); i++) {
+    const h = .8 + R() * 1.6, m = new THREE.Mesh(BOX, M.weed);
+    const grp = new THREE.Group(); grp.position.set(.4 + R() * (B - .8), BED, Z0 + 2 + R() * (Z1 - Z0 - 4));
+    m.scale.set(.14, h, .14); m.position.y = h / 2; grp.add(m); grp.userData.ph = R() * 6; world.add(grp); weeds.push(grp);
+  }
+  // lily pads
+  for (let i = 0; i < Math.max(4, B / 2); i++) {
+    const z = R() < .5 ? -3 - R() * 9 : 3 + R() * 5;
+    const m = new THREE.Mesh(BOX, M.lily); m.scale.set(.8, .05, .8);
+    m.position.set(.5 + R() * (B - 1), WATER_TOP + .03, z); m.rotation.y = R() * 3; m.userData.ph = R() * 6; world.add(m); lilies.push(m);
+  }
+  // fish
+  const fishCols = [0xf08a24, 0x2bb3b1, 0xf26b7a, 0xf2d33c, 0x8f7bff];
+  for (let i = 0; i < Math.max(7, Math.round(B * .6)); i++) {
+    const f = makeFish(fishCols[i % fishCols.length]);
+    f.userData = { tail: f.userData.tail, base: BED + 1 + R() * 1.6, v: (R() < .7 ? 1 : -1) * (.7 + R() * 1.3), ph: R() * 6, jump: -1 };
+    f.position.set(.5 + R() * (B - 1), f.userData.base, Z0 + R() * (Z1 - Z0));
+    world.add(f); fishes.push(f);
+  }
+  // far mountains
+  const MR = rng(99);
+  for (let i = 0; i < 9; i++) {
+    const w = 10 + MR() * 8, h = 7 + MR() * 9, cx = -50 + i * 14 + MR() * 4 + B / 2, cz = -44 - MR() * 8;
+    for (let s = 0; s < 4; s++) {
+      const f = 1 - s * .24, m = new THREE.Mesh(BOX, s === 3 && h > 12 ? M.snow : M.mount);
+      m.scale.set(w * f, h / 4, 7 * f); m.position.set(cx, -4 + h / 8 + s * h / 4, cz); world.add(m);
+    }
+  }
+  // goal flag
+  flag = new THREE.Group(); flag.position.set(B + 4.5, 0, -2.4);
+  const pole = new THREE.Mesh(BOX, M.pole); pole.scale.set(.14, 3.4, .14); pole.position.y = 1.7;
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.6, .9, .06), [M.pole, M.pole, M.pole, M.pole, flagMat(), flagMat()]);
+  cloth.position.set(.86, 2.9, 0);
+  flag.add(pole, cloth); world.add(flag);
+  const goldTop = new THREE.Mesh(BOX, M.gold); goldTop.position.set(B + 4.5, -.5, -2.4); world.add(goldTop);
+  walls.add(key(Math.floor(B + 4.5), Math.floor(-2.4)));
+}
+let _flagMat = null;
+function flagMat() {
+  if (_flagMat) return _flagMat;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 144; const g = c.getContext('2d');
+  g.fillStyle = '#d8402f'; g.fillRect(0, 0, 256, 144); g.fillStyle = '#fff'; g.font = '72px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('도착', 128, 78);
+  return (_flagMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+}
+function makeFish(color) {
+  const f = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color });
+  const body = new THREE.Mesh(BOX, mat); body.scale.set(.18, .3, .6);
+  const tail = new THREE.Mesh(BOX, mat); tail.scale.set(.06, .28, .2); tail.position.z = -.38;
+  const fin = new THREE.Mesh(BOX, mat); fin.scale.set(.05, .14, .2); fin.position.set(0, .2, 0);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const e1 = new THREE.Mesh(BOX, eyeM); e1.scale.set(.2, .06, .06); e1.position.set(0, .05, .22);
+  f.add(body, tail, fin, e1); f.userData.tail = tail; return f;
+}
+function solidAt(x, y, z) {
+  if (x >= 0 && x < B) return y < BED || (y < 0 && y > -1 && Math.abs(z) <= BRIDGE_HALF && x < placedEnd);
+  if (y < terr(Math.floor(x), Math.floor(z)) + .3) return true;
+  return trees.some(t => Math.abs(x - t.x) < 2.8 && Math.abs(z - t.z) < 2.8 && y > t.base + t.h - 2.8 && y < t.base + t.h + 1.3);
+}
+function groundAt(x, z) {
+  if (x >= 0 && x < B) return (Math.abs(z) <= BRIDGE_HALF && x < placedEnd) ? 0 : BED;
+  const cx = Math.floor(x), cz = Math.floor(z);
+  if (walls.has(key(cx, cz))) return 99;
+  const v = terrain.get(key(cx, cz)); return v === undefined ? 0 : v;
+}
+
+// clouds
+const clouds = new THREE.Group(); scene.add(clouds);
+(() => { const R = rng(5); for (let i = 0; i < 10; i++) { const c = new THREE.Group(); const parts = 2 + Math.floor(R() * 3);
+  for (let j = 0; j < parts; j++) { const b = new THREE.Mesh(BOX, M.cloud); b.scale.set(4 + R() * 5, 1, 3 + R() * 3); b.position.set(j * 3 - parts, 0, R() * 2); c.add(b); }
+  c.position.set(-50 + R() * 100, 14 + R() * 5, -34 + R() * 30); c.userData.v = .3 + R() * .5; clouds.add(c); } })();
+
+/* ---- 캐릭터 (직접 만든 블록 친구) ---- */
+function faceTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d');
+  g.fillStyle = '#f1c27d'; g.fillRect(0, 0, 8, 8);
+  g.fillStyle = '#e8762b'; g.fillRect(0, 0, 8, 2);
+  g.fillStyle = '#ffffff'; g.fillRect(1, 3, 2, 2); g.fillRect(5, 3, 2, 2);
+  g.fillStyle = '#2b2b5c'; g.fillRect(2, 3, 1, 2); g.fillRect(5, 3, 1, 2);
+  g.fillStyle = '#d9576b'; g.fillRect(3, 6, 2, 1);
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return t;
+}
+const skin = new THREE.MeshLambertMaterial({ color: 0xf1c27d }), capM = new THREE.MeshLambertMaterial({ color: 0xe8762b });
+const shirt = new THREE.MeshLambertMaterial({ color: 0x3a9d8f }), pants = new THREE.MeshLambertMaterial({ color: 0x35457a });
+const player = new THREE.Group(); scene.add(player);
+const P = {};
+(() => {
+  const headMats = [skin, skin, capM, skin, new THREE.MeshLambertMaterial({ map: faceTex() }), skin];
+  P.head = new THREE.Mesh(new THREE.BoxGeometry(.55, .55, .55), headMats); P.head.position.y = 1.62;
+  P.body = new THREE.Mesh(new THREE.BoxGeometry(.55, .72, .3), shirt); P.body.position.y = 1.0;
+  const limb = (w, h, mat, x, y) => { const pivot = new THREE.Group(); pivot.position.set(x, y, 0);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat); m.position.y = -h / 2; pivot.add(m); player.add(pivot); return pivot; };
+  P.armL = limb(.2, .7, shirt, -.38, 1.34); P.armR = limb(.2, .7, shirt, .38, 1.34);
+  P.legL = limb(.25, .64, pants, -.14, .64); P.legR = limb(.25, .64, pants, .14, .64);
+  player.add(P.head, P.body);
+})();
+const SPAWN = new THREE.Vector3(-6, 0, 0);
+const ph = { vy: 0, onGround: true, walk: 0, stepAt: 0, frozen: 0, face: Math.PI / 2 };
+function respawn() { player.position.copy(SPAWN); ph.vy = 0; ph.onGround = true; ph.frozen = 0; ph.face = Math.PI / 2; player.rotation.y = ph.face; }
+
+/* ---- 카메라 (3인칭, 드래그로 돌리기) ---- */
+const cam = { yaw: -1.05, pitch: .42, dist: 10, target: new THREE.Vector3(0, 1, 0) };
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+
+/* ---- 덩어리 블록 그림 ---- */
+function wrapLines(g, text, maxW) {
+  const ws = text.split(' '), lines = []; let cur = '';
+  ws.forEach(w => { const t = cur ? cur + ' ' + w : w; if (!cur || g.measureText(t).width <= maxW) cur = t; else { lines.push(cur); cur = w; } });
+  if (cur) lines.push(cur); return lines;
+}
+function drawText(g, text, cx, cy, maxW, maxH, fs0, color = '#fffbe8') {
+  let fs = fs0, lines;
+  for (; fs >= 16; fs -= 3) { g.font = `${fs}px Jua, sans-serif`; lines = wrapLines(g, text, maxW); if (lines.length * fs * 1.12 <= maxH && lines.every(l => g.measureText(l).width <= maxW)) break; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lh = fs * 1.12, y0 = cy - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => { g.lineWidth = Math.max(4, fs * .16); g.strokeStyle = '#2a1a0a'; g.strokeText(l, cx, y0 + i * lh); g.fillStyle = color; g.fillText(l, cx, y0 + i * lh); });
+}
+function plankCanvas(W, H, seed) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = rng(seed);
+  const cs = 16;
+  for (let y = 0; y < H / cs; y++) for (let x = 0; x < W / cs; x++) {
+    const row = Math.floor(y / 4), seam = (x + row * 6) % 16 === 0;
+    g.fillStyle = (y % 4 === 3 || seam) ? rgb(0x7d5a30, .9) : rgb(0xc89a5a, .9 + R() * .14);
+    g.fillRect(x * cs, y * cs, cs, cs);
+  }
+  return [c, g];
+}
+function chunkMaterials(text, w, role) {
+  const PX = 128, rc = ROLES[role] || ROLES.X;
+  // front/back: text + role band
+  const [cf, gf] = plankCanvas(PX * w, PX, text.length * 7 + w);
+  const band = 34;
+  gf.fillStyle = rc.c; gf.fillRect(0, PX - band, PX * w, band);
+  gf.strokeStyle = '#2a1a0a'; gf.lineWidth = 8; gf.strokeRect(4, 4, PX * w - 8, PX - 8);
+  drawText(gf, text, PX * w / 2, (PX - band) / 2 + 3, PX * w - 30, PX - band - 14, 52);
+  gf.font = '24px Jua, sans-serif'; gf.fillStyle = '#fff'; gf.textAlign = 'center'; gf.textBaseline = 'middle'; gf.fillText(rc.ko, PX * w / 2, PX - band / 2 + 1);
+  // top: big text, coloured frame
+  const [ct, gt] = plankCanvas(PX * w, PX * 3, text.length * 3 + 1);
+  gt.strokeStyle = rc.c; gt.lineWidth = 16; gt.strokeRect(8, 8, PX * w - 16, PX * 3 - 16);
+  drawText(gt, text, PX * w / 2, PX * 1.5, PX * w - 40, PX * 3 - 60, 64);
+  const tf = new THREE.CanvasTexture(cf), tt = new THREE.CanvasTexture(ct); tf.anisotropy = tt.anisotropy = 4;
+  const front = new THREE.MeshLambertMaterial({ map: tf }), top = new THREE.MeshLambertMaterial({ map: tt });
+  return [M.plank, M.plank, top, M.plank, front, front];
+}
+function labelSprite(text, color) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = color; g.fillRect(6, 6, 244, 84); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 84);
+  g.fillStyle = '#fff'; g.font = '54px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 52);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  s.scale.set(1.9, .71, 1); return s;
+}
+
+/* ---- 애니메이션 도우미 ---- */
+const tweens = [], parts = [];
+function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
+const easeIn = p => p * p;
+const partGeo = new THREE.BoxGeometry(.14, .14, .14);
+function burst(x, y, z, mat, count = 14, power = 3) {
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(partGeo, mat); m.position.set(x + (Math.random() - .5) * .6, y, z + (Math.random() - .5) * .6);
+    m.userData = { v: new THREE.Vector3((Math.random() - .5) * power, Math.random() * power + 1, (Math.random() - .5) * power), life: .9 };
+    scene.add(m); parts.push(m);
+  }
+}
+
+/* ================= 게임 진행 ================= */
+const $ = id => document.getElementById(id);
+let state = 'menu', sentIdx = 0, level = 0, nick = '';
+let cur = null, chunks = [], bar = [], sel = 0, placed = 0, miss = 0, missAt = 0, hints = 0, t0 = 0, buildTime = 0;
+let ghosts = [], placedBlocks = [];
+
+function allSentences() { return SENTENCES.concat(loadCustom()); }
+function renderChoices() {
+  const list = allSentences(); if (sentIdx >= list.length) sentIdx = 0;
+  const sb = $('sentBtns'); sb.innerHTML = '';
+  list.forEach((s, i) => { const b = document.createElement('button'); b.className = 'px slim' + (i === sentIdx ? ' sel' : '');
+    b.textContent = s.name; const sm = document.createElement('small'); sm.textContent = s.sub; b.appendChild(sm);
+    b.onclick = () => { sentIdx = i; renderChoices(); audio(); sfx.pick(); }; sb.appendChild(b); });
+  const lb = $('levelBtns'); lb.innerHTML = '';
+  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'px slim' + (i === level ? ' sel' : '');
+    b.textContent = l.name; const sm = document.createElement('small'); sm.textContent = l.sub; b.appendChild(sm);
+    b.onclick = () => { level = i; renderChoices(); audio(); sfx.pick(); }; lb.appendChild(b); });
+}
+function shuffled(arr) {
+  let a, guard = 0;
+  do { a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+  while (a.length > 1 && a.every((v, i) => v === arr[i]) && ++guard < 20);
+  return a;
+}
+function startGame() {
+  audio();
+  nick = ($('nick').value || '').trim() || '탐험가';
+  $('start').classList.add('hidden'); $('clear').classList.add('hidden'); $('hud').classList.remove('hidden');
+  if (document.activeElement) document.activeElement.blur();
+  loadSentence();
+}
+function loadSentence() {
+  const list = allSentences(); cur = list[sentIdx];
+  chunks = chunksFor(cur, level).map(c => ({ ...c, w: chunkW(c.t) }));
+  placed = 0; miss = 0; missAt = 0; hints = 0;
+  placedBlocks.forEach(b => scene.remove(b)); placedBlocks = [];
+  buildWorld(chunks.map(c => c.w));
+  makeGhosts();
+  respawn(); cam.yaw = -1.05; cam.pitch = .42; cam.target.set(SPAWN.x, 1.2, 0);
+  $('stageChip').textContent = `${cur.name} · ${LEVELS[level].name}`;
+  $('meaning').textContent = cur.ko || '(뜻 없음)';
+  bar = shuffled(chunks.map((c, i) => ({ ...c, i, used: false })));
+  const hb = $('hotbar'); hb.innerHTML = ''; hb.style.visibility = '';
+  bar.forEach((o, k) => {
+    const s = document.createElement('button'); s.className = 'slot'; s.tabIndex = -1;
+    s.innerHTML = `<span class="k">${k < 9 ? k + 1 : ''}</span><span class="w"></span>`;
+    s.querySelector('.w').textContent = o.t; o.el = s;
+    s.onclick = () => { select(k); tryPlace(); s.blur(); };
+    hb.appendChild(s);
+  });
+  sel = 0; select(0, true);
+  updateBuilt(); updateMiss(); placeBuilt();
+  t0 = performance.now(); state = 'build';
+}
+function makeGhosts() {
+  ghosts.forEach(g => world && world.remove(g)); ghosts = [];
+  chunks.forEach((c, i) => {
+    const s = slots[i], grp = new THREE.Group();
+    const geo = new THREE.BoxGeometry(s.w, 1, BRIDGE_HALF * 2);
+    const box = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, depthWrite: false }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 }));
+    const lab = level === 0 ? labelSprite(ROLES[c.r].ko, ROLES[c.r].c) : labelSprite('?', '#555');
+    lab.position.set(0, 1.05, 0);
+    grp.add(box, edges, lab); grp.position.set(s.x0 + s.w / 2, -.5, 0); world.add(grp); ghosts.push(grp);
+  });
+}
+function select(k, quiet) {
+  if (!bar.length) return;
+  const n = bar.length; let tries = 0;
+  k = ((k % n) + n) % n;
+  while (bar[k].used && tries++ < n) k = (k + 1) % n;
+  sel = k; bar.forEach((o, i) => o.el.classList.toggle('sel', i === sel));
+  if (!quiet) sfx.pick();
+}
+function nearEdge() {
+  const p = player.position;
+  return ph.onGround && Math.abs(p.y) < .05 && p.x >= placedEnd - 2.8 && p.x <= placedEnd + .2 && Math.abs(p.z) <= 3.5;
+}
+function tryPlace() {
+  if (state !== 'build' || ph.frozen > 0) return;
+  const o = bar[sel]; if (!o || o.used) return;
+  audio();
+  if (!nearEdge()) { toast('다리 끝까지 걸어가서 놓아요 →'); sfx.wrong(); return; }
+  const need = chunks[placed];
+  if (o.t === need.t) {
+    o.used = true; o.el.classList.add('used'); o.el.classList.remove('glow');
+    dropBlock(placed); placed++; missAt = 0;
+    placedEnd = slots[placed - 1].x0 + slots[placed - 1].w;
+    updateBuilt(); placeBuilt();
+    if (placed === chunks.length) {
+      buildTime = (performance.now() - t0) / 1000; state = 'cross';
+      $('hotbar').style.visibility = 'hidden'; placeBuilt(); sfx.clear(); toast('다리 완성! 깃발까지 건너가요 🚩');
+    } else select(sel + 1, true);
+  } else {
+    miss++; missAt++; updateMiss(); sfx.wrong();
+    o.el.classList.remove('shake'); void o.el.offsetWidth; o.el.classList.add('shake');
+    setTimeout(() => o.el.classList.remove('shake'), 400);
+    const g = ghosts[placed]; if (g) g.userData.flash = .5;
+    const ko = ROLES[need.r].ko;
+    if (missAt >= 3) { glowNext(); toast('반짝이는 블록이 다음 덩어리예요'); }
+    else if (level === 0 || missAt === 2) toast(`여기는 '${ko}' 자리예요!`);
+    else toast('앗, 이 자리가 아니에요!');
+  }
+}
+function glowNext() {
+  const o = bar.find(o => !o.used && o.t === chunks[placed].t);
+  if (o) { o.el.classList.add('glow'); setTimeout(() => o.el.classList.remove('glow'), 1800); }
+}
+function dropBlock(i) {
+  const c = chunks[i], s = slots[i];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, 1, BRIDGE_HALF * 2), chunkMaterials(c.t, s.w, c.r));
+  const tx = s.x0 + s.w / 2, from = player.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+  m.position.copy(from); m.scale.set(.3, .3, .3); scene.add(m); placedBlocks.push(m);
+  if (ghosts[i]) ghosts[i].visible = false;
+  P.armR.rotation.x = -1.6; setTimeout(() => P.armR.rotation.x = 0, 180);
+  tween(.35, p => { const e = easeIn(p); m.position.set(from.x + (tx - from.x) * p, from.y + (-.5 - from.y) * e + Math.sin(p * Math.PI) * 1.2, from.z * (1 - p)); const sc = .3 + .7 * p; m.scale.set(sc, sc, sc); },
+    () => { m.position.set(tx, -.5, 0); m.scale.set(1, 1, 1); sfx.place(); burst(tx, .2, 0, M.plank, 14, 3); });
+}
+function updateBuilt() {
+  const box = $('built'); box.innerHTML = '';
+  chunks.forEach((c, i) => {
+    const sp = document.createElement('span');
+    if (i < placed) { sp.textContent = c.t; sp.style.background = ROLES[c.r].c; const em = document.createElement('em'); em.textContent = ROLES[c.r].ko; sp.appendChild(em); }
+    else { sp.className = 'todo'; sp.textContent = level === 0 ? `[${ROLES[c.r].ko}]` : '____'; }
+    box.appendChild(sp);
+  });
+}
+function placeBuilt() {
+  const top = document.querySelector('#hud .top'); $('built').style.top = (top.offsetTop + top.offsetHeight + 8) + 'px';
+  const hb = $('hotbar'); $('tip').style.bottom = (hb.style.visibility === 'hidden' ? 16 : hb.offsetHeight + 22) + 'px';
+}
+addEventListener('resize', placeBuilt);
+function updateMiss() { $('miss').textContent = `실수 ${miss}`; }
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1500); }
+
+function finish() {
+  state = 'done';
+  const p = player.position.clone();
+  tween(.6, q => { player.position.y = p.y + Math.sin(q * Math.PI) * 1.2; P.armL.rotation.z = -Math.sin(q * Math.PI) * 2.4; P.armR.rotation.z = Math.sin(q * Math.PI) * 2.4; },
+    () => { P.armL.rotation.z = P.armR.rotation.z = 0; burst(p.x, 2, p.z, M.grassTop, 26, 5); burst(p.x, 2, p.z, M.gold, 16, 5); setTimeout(showClear, 500); });
+}
+function showClear() {
+  const star = miss === 0 && hints === 0 ? 3 : miss <= 2 ? 2 : 1;
+  $('stars').innerHTML = '<b>★</b>'.repeat(star) + '★'.repeat(3 - star);
+  const st = $('struct'); st.innerHTML = '';
+  chunks.forEach(c => { const d = document.createElement('div'); d.style.background = ROLES[c.r].c; d.textContent = c.t;
+    const em = document.createElement('em'); em.textContent = ROLES[c.r].ko; d.appendChild(em); st.appendChild(d); });
+  $('doneMean').textContent = `${cur.ko}  ·  실수 ${miss}번 · ${fmt(buildTime)}`;
+  $('hud').classList.add('hidden'); $('clear').classList.remove('hidden');
+}
+function goHome() {
+  state = 'menu'; $('clear').classList.add('hidden'); $('hud').classList.add('hidden'); $('start').classList.remove('hidden');
+  renderChoices(); menuScene();
+}
+function fmt(s) { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+
+/* ---- 입력 ---- */
+const keys = {};
+const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
+addEventListener('keydown', e => {
+  if (typing()) return;
+  if (state === 'build' || state === 'cross') {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (/^Digit[1-9]$/.test(e.code)) { const k = +e.code.slice(5) - 1; if (bar[k] && !bar[k].used) select(k); }
+    if (e.code === 'KeyF' || e.code === 'Enter') tryPlace();
+  }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0, btn: e.button }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (state === 'menu') return;
+  cam.yaw -= dx * .006; cam.pitch = Math.max(.1, Math.min(1.25, cam.pitch + dy * .004));
+});
+canvas.addEventListener('pointerup', () => { if (drag && drag.moved < 6 && state === 'build') tryPlace(); drag = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => {
+  if (state !== 'build') return;
+  if (e.ctrlKey) return;
+  select(sel + (e.deltaY > 0 ? 1 : -1));
+}, { passive: true });
+
+/* ---- 버튼 ---- */
+$('startBtn').onclick = startGame;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+$('nextBtn').onclick = () => { sentIdx = (sentIdx + 1) % allSentences().length; startGame(); };
+$('homeBtn2').onclick = goHome;
+$('homeBtn').onclick = () => { $('homeBtn').blur(); goHome(); };
+$('hintBtn').onclick = () => { $('hintBtn').blur(); if (state !== 'build') return; hints++; glowNext(); toast(`다음은 '${ROLES[chunks[placed].r].ko}' 덩어리예요`); sfx.pick(); };
+$('soundBtn').onclick = () => { $('soundBtn').blur(); soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; };
+$('editBtn').onclick = () => {
+  let t = ''; try { t = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
+  $('editText').value = t || '주어:Every student / 동사:can build / 목적어:a strong bridge / 수식어:with + good teamwork | 모든 학생은 좋은 팀워크로 튼튼한 다리를 지을 수 있다.';
+  $('editor').classList.remove('hidden');
+};
+$('editCancel').onclick = () => $('editor').classList.add('hidden');
+$('editReset').onclick = () => { try { localStorage.removeItem(LS_KEY); } catch (e) {} $('editor').classList.add('hidden'); sentIdx = 0; renderChoices(); };
+$('editSave').onclick = () => {
+  const t = $('editText').value; if (!parseLines(t).length) { alert('덩어리를 / 로 두 개 이상 나누고, | 뒤에 뜻을 적어 주세요.'); return; }
+  try { localStorage.setItem(LS_KEY, t); } catch (e) { alert('이 브라우저에서는 저장할 수 없어요.'); }
+  $('editor').classList.add('hidden'); sentIdx = SENTENCES.length; renderChoices();
+};
+
+/* ---- 캐릭터 움직임 ---- */
+function updatePlayer(dt) {
+  const p = player.position;
+  if (ph.frozen > 0) {
+    ph.frozen -= dt; p.y -= dt * 1.2;
+    if (ph.frozen <= 0) { respawn(); burst(p.x, .3, p.z, M.drop, 10, 2); }
+    return;
+  }
+  let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let str = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  if (keys.KeyQ) cam.yaw += dt * 1.8;
+  if (keys.KeyE) cam.yaw -= dt * 1.8;
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+  let mx = fx * fwd + rx * str, mz = fz * fwd + rz * str; const len = Math.hypot(mx, mz);
+  const moving = len > .01;
+  if (moving) {
+    mx /= len; mz /= len;
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 6 : 4.2) * dt;
+    const tryMove = (dx, dz) => {
+      let nx = Math.max(-BANK + .5, Math.min(B + BANK - .5, p.x + dx)), nz = Math.max(PZ0, Math.min(PZ1, p.z + dz));
+      const lead = groundAt(nx + Math.sign(dx) * .28, nz + Math.sign(dz) * .28);
+      if (lead > p.y + .6) return;
+      p.x = nx; p.z = nz;
+    };
+    tryMove(mx * sp, 0); tryMove(0, mz * sp);
+    const target = Math.atan2(mx, mz);
+    let d = target - ph.face; d = Math.atan2(Math.sin(d), Math.cos(d)); ph.face += d * Math.min(1, dt * 12);
+    player.rotation.y = ph.face;
+  }
+  // gravity & jump
+  const g = groundAt(p.x, p.z);
+  if (keys.Space && ph.onGround) { ph.vy = 7.4; ph.onGround = false; sfx.jump(); }
+  ph.vy -= 24 * dt; p.y += ph.vy * dt;
+  if (p.y <= g) { p.y = g; if (ph.vy < 0) ph.vy = 0; ph.onGround = true; } else ph.onGround = p.y - g < .001;
+  // splash!
+  if (p.y < WATER_TOP + .5) {
+    ph.frozen = 1; burst(p.x, WATER_TOP + .2, p.z, M.drop, 30, 5); sfx.splash(.6); toast('풍덩! 출발점으로 돌아가요');
+  }
+  // walk animation
+  if (moving && ph.onGround) {
+    ph.walk += dt * (keys.ShiftLeft || keys.ShiftRight ? 13 : 10);
+    const s = Math.sin(ph.walk);
+    P.legL.rotation.x = s * .75; P.legR.rotation.x = -s * .75; P.armL.rotation.x = -s * .6; P.armR.rotation.x = s * .6;
+    if (Math.floor(ph.walk / Math.PI) !== ph.stepAt) { ph.stepAt = Math.floor(ph.walk / Math.PI); sfx.step(); }
+  } else {
+    ['legL', 'legR', 'armL'].forEach(k => P[k].rotation.x *= .8);
+    if (P.armR.rotation.x > -1) P.armR.rotation.x *= .8;
+  }
+  if (state === 'cross' && p.x > B + 1.2 && ph.onGround) finish();
+}
+
+/* ---- 그리기 루프 ---- */
+let last = performance.now(), clock = 0, nextJump = 3, tipText = '';
+function setTip(text, cls) { if (text === tipText) return; tipText = text; const t = $('tip'); t.textContent = text; t.className = cls; }
+function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const pp = Math.min(1, tw.t / tw.dur); tw.fn(pp); if (pp >= 1) { tweens.splice(i, 1); tw.done && tw.done(); } }
+  for (let i = parts.length - 1; i >= 0; i--) { const m = parts[i], u = m.userData; u.life -= dt; u.v.y -= 9.8 * dt; m.position.addScaledVector(u.v, dt); m.rotation.x += dt * 5;
+    if (u.life <= 0) { scene.remove(m); parts.splice(i, 1); } }
+  // river
+  T.water.offset.y = -clock * .35; T.water.offset.x = Math.sin(clock * .4) * .05;
+  weeds.forEach(w => { w.rotation.z = Math.sin(clock * 1.6 + w.userData.ph) * .18; w.rotation.x = Math.sin(clock * 1.1 + w.userData.ph) * .1; });
+  lilies.forEach(l => { l.position.y = WATER_TOP + .03 + Math.sin(clock * 1.5 + l.userData.ph) * .03; });
+  nextJump -= dt;
+  fishes.forEach(f => {
+    const u = f.userData;
+    f.position.z += u.v * dt; if (f.position.z > Z1 + 1) f.position.z = Z0 - 1; if (f.position.z < Z0 - 1) f.position.z = Z1 + 1;
+    f.rotation.y = u.v > 0 ? 0 : Math.PI; u.tail.rotation.y = Math.sin(clock * 12 + u.ph) * .5;
+    if (u.jump >= 0) {
+      u.jump += dt / 1.1; const q = Math.min(1, u.jump);
+      f.position.y = WATER_TOP - .5 + Math.sin(q * Math.PI) * 2.6; f.rotation.x = (q - .5) * 2.2;
+      if (q >= 1) { u.jump = -1; f.rotation.x = 0; burst(f.position.x, WATER_TOP, f.position.z, M.drop, 10, 2.5); sfx.splash(.15); }
+    } else f.position.y = u.base + Math.sin(clock * 2 + u.ph) * .15;
+  });
+  if (nextJump < 0 && fishes.length) {
+    nextJump = 2.5 + Math.random() * 3.5;
+    const f = fishes[Math.floor(Math.random() * fishes.length)];
+    if (f.userData.jump < 0 && f.position.z > PZ0 && f.position.z < PZ1) { f.userData.jump = 0; burst(f.position.x, WATER_TOP, f.position.z, M.drop, 10, 2.5); sfx.splash(.15); }
+  }
+  clouds.children.forEach(c => { c.position.x += c.userData.v * dt; if (c.position.x > 70) c.position.x = -60; });
+  if (flag) flag.children[1].rotation.y = Math.sin(clock * 3) * .15;
+  // ghosts
+  const near = state === 'build' && nearEdge();
+  ghosts.forEach((g, i) => { if (!g.visible) return; const box = g.children[0], ed = g.children[1];
+    if (g.userData.flash > 0) { g.userData.flash -= dt; box.material.color.set(0xff4040); box.material.opacity = .45; }
+    else if (i === placed) { box.material.color.set(0xffe066); box.material.opacity = (near ? .3 : .16) + Math.sin(clock * 5) * .1; ed.material.color.set(0xffe066); }
+    else { box.material.color.set(0xffffff); box.material.opacity = .07; ed.material.color.set(0xffffff); } });
+  // player
+  if (state === 'build' || state === 'cross') updatePlayer(dt);
+  else if (state === 'menu') { P.head.rotation.y = Math.sin(clock * 1.3) * .3; P.armL.rotation.x = Math.sin(clock * 2) * .08; P.armR.rotation.x = -Math.sin(clock * 2) * .08; }
+  if (state === 'build') {
+    $('timer').textContent = fmt((now - t0) / 1000);
+    if (ph.frozen > 0) setTip('💦 풍덩!', '');
+    else if (near) setTip('🧱 여기서 놓아요! 블록 클릭 · 1~9 고르고 F', 'near');
+    else setTip('→ 다리 끝까지 걸어가요 (WASD · 방향키)', '');
+  } else if (state === 'cross') setTip('🚩 다리를 건너 깃발까지 가요!', 'go');
+  // camera
+  if (state === 'menu') {
+    cam.yaw = -.6 + Math.sin(clock * .15) * .55; cam.pitch = .36; cam.dist = 15;
+    cam.target.lerp(new THREE.Vector3(1.5, 0, 0), 1 - Math.exp(-dt * 3));
+  } else {
+    cam.dist = 10;
+    const pt = player.position;
+    cam.target.lerp(new THREE.Vector3(pt.x, Math.max(pt.y, -1) + 1.2, pt.z), 1 - Math.exp(-dt * 8));
+  }
+  const cp = Math.cos(cam.pitch);
+  const dir = new THREE.Vector3(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
+  let d = cam.dist;
+  if (state !== 'menu') for (let t = .8; t <= cam.dist; t += .25) {   // keep the camera out of hills and trees
+    const q = cam.target.clone().addScaledVector(dir, t);
+    if (solidAt(q.x, q.y, q.z)) { d = Math.max(1.2, t - .45); break; }
+  }
+  cam.d = cam.d === undefined ? d : (d < cam.d ? d : cam.d + (d - cam.d) * Math.min(1, dt * 4));
+  camera.position.copy(cam.target).addScaledVector(dir, cam.d);
+  camera.lookAt(cam.target);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ---- 시작 화면 배경 ---- */
+function menuScene() {
+  const sample = [{ t: 'We', r: 'S' }, { t: 'build', r: 'V' }, { t: 'bridges', r: 'O' }, { t: 'together', r: 'M' }].map(c => ({ ...c, w: chunkW(c.t) }));
+  placedBlocks.forEach(b => scene.remove(b)); placedBlocks = []; ghosts = []; bar = [];
+  buildWorld(sample.map(c => c.w));
+  sample.forEach((c, i) => { if (i > 2) return; const s = slots[i]; const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, 1, 3), chunkMaterials(c.t, s.w, c.r)); m.position.set(s.x0 + s.w / 2, -.5, 0); scene.add(m); placedBlocks.push(m); });
+  placedEnd = slots[2].x0 + slots[2].w;
+  player.position.set(-1.6, 0, .4); player.rotation.y = Math.PI / 2.4;
+  ['legL', 'legR', 'armL', 'armR'].forEach(k => { P[k].rotation.x = 0; P[k].rotation.z = 0; });
+}
+
+window.__sb = { player, get state() { return state; } };
+renderChoices();
+resize();
+menuScene();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { _flagMat = null; if (state === 'menu') menuScene(); });
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고3 모의고사 단어 모음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#F3F7FC;--ink:#26344A;--sub:#66758A;--line:#D5E1EF;--b:#3F7FC8;--pb:#E6F0FB;--y:#E2B23F;--g:#4E9A62;--r:#D9534F;--jua:'Jua',sans-serif;--pre:'Pretendard',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--pre);background:var(--bg);color:var(--ink);word-break:keep-all;font-size:18px}
+.wrap{max-width:960px;margin:0 auto;padding:30px 18px 80px}
+h1{font-family:var(--jua);font-weight:400;font-size:clamp(30px,6vw,46px);color:var(--b)}
+.lead{color:var(--sub);margin-top:4px}
+.tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.tab{border:0;border-radius:14px;padding:12px 18px;font:400 21px var(--jua);background:#fff;color:var(--sub);cursor:pointer;border:2px solid var(--line)}
+.tab.on{background:var(--b);color:#fff;border-color:var(--b)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:700 15px var(--pre);cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--pb);border-color:var(--b);color:var(--b)}
+input[type=search]{flex:1;min-width:180px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font:600 17px var(--pre)}
+.stat{color:var(--sub);font-size:15px;margin-top:10px}
+.list{display:grid;gap:10px;margin-top:12px}
+.w{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center}
+.w .en{font-weight:800;font-size:22px}
+.w .ko{color:var(--ink);font-size:17px}
+.w .ex{grid-column:2/3;color:var(--sub);font-size:15px}
+.w .btns{grid-row:1/3;grid-column:3;display:flex;gap:6px}
+.w .day{grid-row:1/3;font:400 15px var(--jua);background:var(--pb);color:var(--b);border-radius:10px;padding:6px 8px;text-align:center}
+.ib{border:2px solid var(--line);background:#fff;border-radius:10px;width:42px;height:42px;font-size:19px;cursor:pointer}
+.ib.on{background:#FFF4D6;border-color:var(--y)}
+.w.known{opacity:.55}
+.card{margin:22px auto 0;max-width:520px;aspect-ratio:3/2;perspective:1000px;cursor:pointer}
+.inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.card.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:#fff;border:3px solid var(--line);box-shadow:0 10px 26px rgba(38,52,74,.1)}
+.face.back{transform:rotateY(180deg);background:var(--pb);border-color:var(--b)}
+.face .big{font-size:clamp(34px,7vw,50px);font-weight:800}
+.face .sm{color:var(--sub);font-size:16px}
+.cbar{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:12px 20px;font:700 17px var(--pre);cursor:pointer;background:#fff;border:2px solid var(--line);color:var(--ink)}
+.btn.p{background:var(--b);color:#fff;border-color:var(--b)}
+.btn.g{background:var(--g);color:#fff;border-color:var(--g)}
+.q{background:#fff;border:2px solid var(--line);border-radius:22px;padding:24px;margin-top:20px;text-align:center}
+.q .no{color:var(--sub);font-weight:700}
+.q .word{font-size:42px;font-weight:800;margin:8px 0 18px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;font:700 18px var(--pre);cursor:pointer;color:var(--ink)}
+.choice.ok{background:#E3F4E7;border-color:var(--g);color:#2D6B3E}
+.choice.no{background:#FBE7E6;border-color:var(--r);color:#A3322F;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.score{font:400 40px var(--jua);color:var(--b)}
+.hide{display:none}
+.note{margin-top:36px;color:var(--sub);font-size:14px;text-align:center}
+.snd{position:fixed;right:14px;bottom:14px;border:0;background:#fff;border-radius:999px;padding:8px 14px;font:700 15px var(--pre);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+@media (max-width:560px){.choices{grid-template-columns:1fr}.w{grid-template-columns:1fr auto}.w .day{display:none}.w .ex{grid-column:1/2}.w .btns{grid-column:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📚 고3 모의고사 단어 모음</h1>
+  <p class="lead">수업 자료실 · 모의고사 지문에 자주 나오는 수준의 단어를 Day별로 모았어요</p>
+  <div class="tabs"><button class="tab on" data-m="list">📋 단어장</button><button class="tab" data-m="card">🃏 카드 넘기기</button><button class="tab" data-m="quiz">✏️ 10문제 퀴즈</button></div>
+  <div class="bar" id="days"></div>
+  <section id="m-list">
+    <div class="bar"><input type="search" id="q" placeholder="단어나 뜻으로 찾기"><button class="chip" id="onlyStar">⭐ 별표만</button><button class="chip" id="hideKnown">✅ 외운 단어 숨기기</button></div>
+    <div class="stat" id="stat"></div>
+    <div class="list" id="list"></div>
+  </section>
+  <section id="m-card" class="hide">
+    <div class="card" id="card"><div class="inner"><div class="face"><div class="big" id="cEn"></div><div class="sm">눌러서 뜻 보기</div></div><div class="face back"><div class="big" id="cKo" style="font-size:34px"></div><div class="sm" id="cEx"></div></div></div></div>
+    <div class="cbar"><button class="btn" id="prev">◀ 이전</button><button class="btn" id="say">🔊 발음</button><button class="btn g" id="know">✅ 외웠어요</button><button class="btn p" id="next">다음 ▶</button></div>
+    <p class="stat" id="cpos" style="text-align:center"></p>
+  </section>
+  <section id="m-quiz" class="hide"><div class="q" id="quiz"></div></section>
+  <p class="note">단어·예문은 수업용으로 고른 예시예요. 별표와 외운 단어 표시는 이 기기에만 저장돼요.</p>
+</div>
+<button class="snd" id="snd" type="button">🔊 소리 켜짐</button>
+<script>
+const W = [
+ [1,'abundant','풍부한','Fresh water is abundant in this region.'],[1,'acknowledge','인정하다','He acknowledged his mistake.'],
+ [1,'adapt','적응하다; 각색하다','Animals adapt to cold climates.'],[1,'allocate','할당하다','We allocated time for questions.'],
+ [1,'ambiguous','모호한','The ending of the story is ambiguous.'],[1,'anticipate','예상하다','We anticipate a large crowd.'],
+ [1,'arbitrary','임의적인','The rule seemed arbitrary to students.'],[1,'assume','가정하다; (책임을) 맡다','Don\'t assume everyone agrees.'],
+ [1,'attribute','~의 탓으로 돌리다; 속성','She attributes her success to practice.'],[1,'bias','편견','Data can contain hidden bias.'],
+ [1,'compensate','보상하다','Nothing can compensate for lost time.'],[1,'comprehensive','포괄적인','The report is comprehensive.'],
+ [2,'conceive','생각해 내다; 임신하다','He conceived a new plan.'],[2,'consistent','일관된','Be consistent in your habits.'],
+ [2,'constrain','제약하다','Budget constrains our choices.'],[2,'contemporary','동시대의; 현대의','She studies contemporary art.'],
+ [2,'contradict','모순되다; 반박하다','The facts contradict his claim.'],[2,'conventional','관습적인','They chose a conventional method.'],
+ [2,'cultivate','기르다; 경작하다','Reading cultivates imagination.'],[2,'deliberate','의도적인; 숙고하다','It was a deliberate choice.'],
+ [2,'derive','끌어내다; 유래하다','Many words derive from Latin.'],[2,'diminish','줄어들다','The pain diminished slowly.'],
+ [2,'distinct','뚜렷한; 별개의','The two ideas are distinct.'],[2,'dominant','지배적인','English is a dominant language online.'],
+ [3,'elaborate','정교한; 자세히 말하다','Could you elaborate on that point?'],[3,'emerge','나타나다','A new pattern emerged from the data.'],
+ [3,'enhance','향상시키다','Music can enhance concentration.'],[3,'evaluate','평가하다','Evaluate the evidence carefully.'],
+ [3,'exploit','이용하다; 착취하다','They exploited the weakness.'],[3,'facilitate','촉진하다','Clear rules facilitate learning.'],
+ [3,'fundamental','근본적인','Trust is fundamental to friendship.'],[3,'genuine','진짜의; 진심의','She showed genuine interest.'],
+ [3,'hinder','방해하다','Noise hinders sleep.'],[3,'impose','부과하다; 강요하다','The city imposed a new tax.'],
+ [3,'inevitable','불가피한','Change is inevitable.'],[3,'inherent','고유한, 내재한','Risk is inherent in any new project.'],
+ [4,'integrate','통합하다','We integrate art into science class.'],[4,'interpret','해석하다','People interpret the poem differently.'],
+ [4,'intrinsic','본질적인; 내재적인','Learning has intrinsic value.'],[4,'manifest','드러내다; 명백한','Stress can manifest as headaches.'],
+ [4,'mediate','중재하다','A teacher mediated the argument.'],[4,'perceive','인식하다','We perceive colors differently.'],
+ [4,'persist','지속되다; 고집하다','If symptoms persist, see a doctor.'],[4,'plausible','그럴듯한','That is a plausible explanation.'],
+ [4,'prevail','만연하다; 이기다','Kindness will prevail.'],[4,'reinforce','강화하다','Practice reinforces memory.'],
+ [4,'substitute','대체하다; 대용품','You can substitute honey for sugar.'],[4,'sustain','유지하다; 지탱하다','We must sustain our efforts.']
+].map(([day, en, ko, ex], i) => ({i, day, en, ko, ex}));
+const LS = 'mockWords.v1';
+let st = {star:{}, known:{}}; try { st = Object.assign(st, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
+let day = 0, mode = 'list', onlyStar = false, hideKnown = false, ci = 0, sound = true, ac;
+const $ = s => document.querySelector(s);
+function tone(f, d = .12, v = .08){ if (!sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function say(t){ if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .85; speechSynthesis.speak(u); }
+const pool = () => W.filter(w => !day || w.day === day);
+function days(){
+  $('#days').innerHTML = ['전체', 'Day 1', 'Day 2', 'Day 3', 'Day 4'].map((t, i) => `<button class="chip ${i === day ? 'on' : ''}" data-d="${i}">${t}</button>`).join('');
+  $('#days').querySelectorAll('.chip').forEach(b => b.onclick = () => { day = +b.dataset.d; ci = 0; tone(520); days(); show(); });
+}
+function list(){
+  const q = $('#q').value.trim().toLowerCase();
+  const items = pool().filter(w => (!q || w.en.includes(q) || w.ko.includes(q)) && (!onlyStar || st.star[w.en]) && (!hideKnown || !st.known[w.en]));
+  const known = pool().filter(w => st.known[w.en]).length;
+  $('#stat').textContent = `${items.length}개 보는 중 · 외운 단어 ${known} / ${pool().length}`;
+  $('#list').innerHTML = items.map(w => `<div class="w ${st.known[w.en] ? 'known' : ''}"><div class="day">Day<br>${w.day}</div>
+    <div><span class="en">${w.en}</span> &nbsp;<span class="ko">${w.ko}</span></div><div class="ex">${w.ex}</div>
+    <div class="btns"><button class="ib" data-say="${w.en}" title="발음">🔊</button><button class="ib ${st.star[w.en] ? 'on' : ''}" data-star="${w.en}" title="별표">⭐</button><button class="ib ${st.known[w.en] ? 'on' : ''}" data-known="${w.en}" title="외웠어요">✅</button></div></div>`).join('');
+  $('#list').querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(b.dataset.say));
+  $('#list').querySelectorAll('[data-star]').forEach(b => b.onclick = () => { st.star[b.dataset.star] = !st.star[b.dataset.star]; save(); tone(700); list(); });
+  $('#list').querySelectorAll('[data-known]').forEach(b => b.onclick = () => { st.known[b.dataset.known] = !st.known[b.dataset.known]; save(); tone(880); list(); });
+}
+function card(){
+  const p = pool(); ci = (ci + p.length) % p.length; const w = p[ci];
+  $('#card').classList.remove('flip'); $('#cEn').textContent = w.en; $('#cKo').textContent = w.ko; $('#cEx').textContent = w.ex;
+  $('#cpos').textContent = `${ci + 1} / ${p.length}` + (st.known[w.en] ? ' · ✅ 외운 단어' : '');
+}
+$('#card').onclick = () => { $('#card').classList.toggle('flip'); tone(600, .08); };
+$('#prev').onclick = () => { ci--; card(); }; $('#next').onclick = () => { ci++; card(); };
+$('#say').onclick = () => say(pool()[ci].en);
+$('#know').onclick = () => { st.known[pool()[ci].en] = true; save(); tone(880); setTimeout(() => tone(1180), 100); ci++; card(); };
+let qz = null;
+function quizNew(){
+  const p = [...pool()].sort(() => Math.random() - .5).slice(0, 10);
+  qz = {items:p, n:0, score:0}; quizShow();
+}
+function quizShow(){
+  if (qz.n >= qz.items.length) {
+    $('#quiz').innerHTML = `<div class="no">결과</div><div class="score">${qz.score} / ${qz.items.length}</div><p style="margin:10px 0 18px">${qz.score >= 8 ? '훌륭해요! 🎉' : qz.score >= 5 ? '좋아요, 조금만 더! 💪' : '카드로 한 번 더 익혀 봐요 🙂'}</p><button class="btn p" id="re">다시 풀기</button>`;
+    $('#re').onclick = quizNew; [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .2), i * 120)); return;
+  }
+  const w = qz.items[qz.n];
+  const wrong = W.filter(x => x.en !== w.en).sort(() => Math.random() - .5).slice(0, 3);
+  const ch = [...wrong, w].sort(() => Math.random() - .5);
+  $('#quiz').innerHTML = `<div class="no">${qz.n + 1} / ${qz.items.length} · 점수 ${qz.score}</div><div class="word">${w.en}</div>
+    <div class="choices">${ch.map(c => `<button class="choice" data-en="${c.en}">${c.ko}</button>`).join('')}</div>`;
+  $('#quiz').querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    const ok = b.dataset.en === w.en; b.classList.add(ok ? 'ok' : 'no');
+    if (ok) { qz.score++; tone(880); setTimeout(() => tone(1180), 100); } else { tone(220, .25); $(`.choice[data-en="${w.en}"]`).classList.add('ok'); }
+    $('#quiz').querySelectorAll('.choice').forEach(x => x.disabled = true);
+    setTimeout(() => { qz.n++; quizShow(); }, ok ? 700 : 1300);
+  });
+}
+function show(){
+  ['list', 'card', 'quiz'].forEach(m => $('#m-' + m).classList.toggle('hide', m !== mode));
+  if (mode === 'list') list(); else if (mode === 'card') card(); else quizNew();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { mode = t.dataset.m; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); tone(600); show(); });
+$('#q').oninput = list;
+$('#onlyStar').onclick = () => { onlyStar = !onlyStar; $('#onlyStar').classList.toggle('on', onlyStar); list(); };
+$('#hideKnown').onclick = () => { hideKnown = !hideKnown; $('#hideKnown').classList.toggle('on', hideKnown); list(); };
+$('#snd').onclick = () => { sound = !sound; $('#snd').textContent = sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
+days(); show();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>y = ax + b, a와 b가 바뀌면?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f3f7ff; --ink: #24324d; --blue: #2f6fe0; --red: #e5604d; --gold: #f2b134; --grid: #d7e3f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 16px; font-family: "Gowun Dodum", "Malgun Gothic", sans-serif; color: var(--ink);
+         background: radial-gradient(circle at 0 0, #fff3d6 0, transparent 35%), var(--bg); display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 620px; text-align: center; position: relative; }
+  .sound { position: absolute; top: 4px; right: 0; border: 0; border-radius: 999px; padding: 8px 14px; background: #fff; font-family: "Jua", sans-serif; font-size: 15px; cursor: pointer; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 30px; margin: 46px 0 8px; }
+  .eq { font-family: "Jua", sans-serif; font-size: 46px; color: var(--blue); margin: 4px 0 10px; letter-spacing: 1px; }
+  .board { background: #fff; border-radius: 22px; padding: 10px; box-shadow: 0 10px 30px rgba(40,70,140,.1); }
+  svg { width: 100%; height: auto; display: block; }
+  .explain { font-family: "Jua", sans-serif; font-size: 22px; min-height: 34px; margin: 14px 0 6px; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px auto; max-width: 520px; }
+  .row label { font-family: "Jua", sans-serif; font-size: 26px; width: 34px; }
+  .row input { flex: 1; height: 30px; accent-color: var(--blue); }
+  .row output { font-family: "Jua", sans-serif; font-size: 24px; width: 54px; text-align: right; }
+  .btn { font-family: "Jua", sans-serif; font-size: 21px; border: 0; border-radius: 14px; padding: 13px 28px; cursor: pointer; color: #fff; background: var(--red); box-shadow: 0 4px 0 #a8402f; margin-top: 8px; }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .challenge { font-family: "Jua", sans-serif; font-size: 22px; min-height: 32px; margin: 12px 0; color: var(--red); }
+  .challenge.ok { color: #3a9a54; font-size: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="sound" id="soundBtn">🔊 소리 켜짐</button>
+  <h1>y = ax + b, a와 b가 바뀌면? 📈</h1>
+  <div class="eq" id="eq"></div>
+  <div class="board"><svg viewBox="0 0 400 400" id="plane" aria-label="좌표평면"></svg></div>
+  <div class="explain" id="explain"></div>
+  <div class="row"><label for="a">a</label><input type="range" id="a" min="-5" max="5" step="0.5" value="1"><output id="av">1</output></div>
+  <div class="row"><label for="b">b</label><input type="range" id="b" min="-5" max="5" step="0.5" value="0"><output id="bv">0</output></div>
+  <button class="btn" id="chBtn">🎯 도전 문제</button>
+  <div class="challenge" id="ch"></div>
+</div>
+
+<script>
+// ===== 소리 (파일 없이 웹 오디오) =====
+let ctx = null, master = null, soundOn = true, lastTick = 0;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function tone(f, start, dur, type = "square", vol = 0.1) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, c.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + start + dur);
+  o.connect(g); g.connect(master); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.02);
+}
+const sfx = {
+  tick(v) { const now = performance.now(); if (now - lastTick < 60) return; lastTick = now; tone(900 + v * 60, 0, 0.04, "square", 0.06); },
+  success() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.09, 0.25, "triangle", 0.18)); tone(1568, 0.5, 0.5, "sine", 0.12); },
+  start() { tone(660, 0, 0.1, "triangle", 0.12); tone(880, 0.1, 0.15, "triangle", 0.12); },
+};
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); };
+
+// ===== 좌표평면 =====
+const $ = id => document.getElementById(id);
+const N = 10, S = 400, U = S / (2 * N);           // -10 ~ 10
+const X = x => S / 2 + x * U, Y = y => S / 2 - y * U;
+function fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+function eqText(a, b) {
+  let s = "y = ";
+  if (a === 0) s += b < 0 ? "−" + fmt(-b) : fmt(b);
+  else {
+    s += a === 1 ? "x" : a === -1 ? "−x" : (a < 0 ? "−" + fmt(-a) : fmt(a)) + "x";
+    if (b > 0) s += " + " + fmt(b); else if (b < 0) s += " − " + fmt(-b);
+  }
+  return s;
+}
+function lineSeg(a, b) { return [X(-N), Y(a * -N + b), X(N), Y(a * N + b)]; }
+let target = null;
+function draw() {
+  const a = +$("a").value, b = +$("b").value;
+  $("av").textContent = fmt(a); $("bv").textContent = fmt(b); $("eq").textContent = eqText(a, b);
+  let g = "";
+  for (let i = -N; i <= N; i++) {
+    const w = i === 0 ? 2.5 : 1, c = i === 0 ? "#6b7a99" : "var(--grid)";
+    g += `<line x1="${X(i)}" y1="0" x2="${X(i)}" y2="${S}" stroke="${c}" stroke-width="${w}"/>`;
+    g += `<line x1="0" y1="${Y(i)}" x2="${S}" y2="${Y(i)}" stroke="${c}" stroke-width="${w}"/>`;
+    if (i !== 0 && i % 2 === 0) g += `<text x="${X(i)}" y="${Y(0) + 15}" font-size="11" fill="#6b7a99" text-anchor="middle">${i}</text><text x="${X(0) - 6}" y="${Y(i) + 4}" font-size="11" fill="#6b7a99" text-anchor="end">${i}</text>`;
+  }
+  g += `<text x="${S - 12}" y="${Y(0) - 8}" font-size="15" fill="#24324d" font-family="Jua">x</text><text x="${X(0) + 8}" y="16" font-size="15" fill="#24324d" font-family="Jua">y</text>`;
+  if (target) { const [x1, y1, x2, y2] = lineSeg(target.a, target.b); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--red)" stroke-width="4" stroke-dasharray="10 8" opacity=".8"/>`; }
+  const [x1, y1, x2, y2] = lineSeg(a, b);
+  g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>`;
+  g += `<circle cx="${X(0)}" cy="${Y(b)}" r="7" fill="var(--gold)" stroke="#fff" stroke-width="2"/>`;
+  $("plane").innerHTML = g;
+  $("explain").textContent = a > 0 ? "a > 0 : 오른쪽 위로 올라가요 ↗" : a < 0 ? "a < 0 : 오른쪽 아래로 내려가요 ↘" : "a = 0 : x축과 평행해요 →";
+  if (target && a === target.a && b === target.b) {
+    $("ch").textContent = "성공! 🎉 똑같은 직선이에요"; $("ch").className = "challenge ok"; sfx.success(); target = null;
+    setTimeout(draw, 10);
+  }
+}
+["a", "b"].forEach(id => $(id).addEventListener("input", e => { sfx.tick(+e.target.value); draw(); }));
+$("chBtn").onclick = () => {
+  let a, b;
+  do { a = [-3, -2, -1, 1, 2, 3][Math.floor(Math.random() * 6)]; b = Math.floor(Math.random() * 9) - 4; }
+  while (a === +$("a").value && b === +$("b").value);
+  target = { a, b }; sfx.start();
+  $("ch").textContent = "빨간 점선과 똑같은 직선을 만들어 보세요!"; $("ch").className = "challenge"; draw();
+};
+draw();
+</script>
+</body>
+</html>

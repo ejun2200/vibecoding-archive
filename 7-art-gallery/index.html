@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복도 끝 작은 미술관</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --wall: #f3ead8; --wall2: #e9dcc2; --wain: #2f4a3f; --wood: #8a5a34; --gold: #c9a24a; --ink: #2b2620; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #1d1813; color: var(--ink); font-family: "Gowun Batang", serif; overflow-x: hidden; }
+  .hidden { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; color: #f3ead8; }
+  header h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: clamp(22px, 4vw, 32px); margin: 0; }
+  header p { margin: 2px 0 0; font-size: 14px; opacity: .75; }
+  header .grow { flex: 1; }
+  .chip { border: 1px solid rgba(243,234,216,.3); background: rgba(243,234,216,.1); color: #f3ead8; border-radius: 999px; padding: 8px 14px; font-family: "Jua", sans-serif; font-size: 15px; cursor: pointer; }
+
+  /* 복도 */
+  .hall { position: relative; height: min(78vh, 640px); min-height: 460px;
+    background:
+      linear-gradient(180deg, #d8c9aa 0, #d8c9aa 5%, #b9a27c 5%, #b9a27c 6%, transparent 6%),
+      linear-gradient(180deg, transparent 72%, #6f4a2c 72%, #6f4a2c 73%, var(--wain) 73%, #263c33 86%, #4a2f1a 86%, #4a2f1a 87%),
+      linear-gradient(180deg, var(--wall), var(--wall2));
+    overflow: hidden; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 13%;
+    background: repeating-linear-gradient(90deg, #8a5a34 0 120px, #7a4e2c 120px 122px), #8a5a34;
+    box-shadow: inset 0 10px 18px rgba(0,0,0,.35); }
+  .wainline { position: absolute; left: 0; right: 0; top: 75%; height: 10%;
+    background: repeating-linear-gradient(90deg, transparent 0 150px, rgba(255,255,255,.07) 150px 152px, transparent 152px 158px, rgba(0,0,0,.18) 158px 160px); }
+  .track { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: clamp(40px, 8vw, 110px); padding: 0 calc(50vw - 160px);
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .exhibit { flex: none; scroll-snap-align: center; position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; padding-top: clamp(58px, 11vh, 86px); }
+  .lamp { position: absolute; top: 14px; left: 50%; width: 64px; height: 14px; transform: translateX(-50%); background: #2b2620; border-radius: 0 0 24px 24px; box-shadow: 0 7px 14px -2px rgba(255,226,160,.95); }
+  .lamp::before { content: ""; position: absolute; left: 50%; top: -14px; width: 4px; height: 14px; background: #2b2620; transform: translateX(-50%); }
+  .beam { position: absolute; top: 26px; left: 50%; width: 160%; height: 66%; transform: translateX(-50%); pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0, rgba(255,236,180,.95), rgba(255,236,180,.3) 45%, transparent 72%); opacity: .45; transition: opacity .5s; }
+  .exhibit.on .beam { opacity: 1; }
+  .frame { position: relative; border: 0; padding: 14px; cursor: pointer; background: linear-gradient(135deg, #e6c878, var(--gold) 40%, #8f6d22 60%, #e2c066);
+    box-shadow: 0 18px 30px rgba(40,25,10,.45), inset 0 0 0 3px #7a5a18; transition: transform .3s; }
+  .frame:hover, .exhibit.on .frame { transform: translateY(-4px) scale(1.02); }
+  .frame .mat { background: #f7f1e3; padding: 8px; box-shadow: inset 0 0 0 1px #d8cba8; }
+  .frame img { display: block; height: min(40vh, 310px); max-width: 64vw; object-fit: contain; background: #ddd; }
+  .frame .miss { height: min(40vh, 310px); width: min(40vh, 260px); display: flex; align-items: center; justify-content: center; text-align: center; font-family: "Jua", sans-serif; font-size: 20px; color: #8a7a5a; padding: 10px; }
+  .plaque { margin-top: 22px; background: #fbf6ea; border: 1px solid #d8cba8; border-radius: 4px; padding: 8px 14px; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.12); max-width: 280px; }
+  .plaque b { display: block; font-family: "Jua", sans-serif; font-weight: 400; font-size: 18px; }
+  .plaque span { font-size: 13px; color: #6b604f; }
+  .arrow { position: absolute; top: 40%; z-index: 3; width: 54px; height: 54px; border-radius: 50%; border: 0; background: rgba(29,24,19,.72); color: #f3ead8; font-size: 24px; cursor: pointer; }
+  .arrow.l { left: 12px; } .arrow.r { right: 12px; }
+  .arrow:hover { background: rgba(29,24,19,.9); }
+
+  .below { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 16px 50px; color: #f3ead8; }
+  .dots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; border: 0; background: rgba(243,234,216,.3); cursor: pointer; padding: 0; }
+  .dot.on { background: var(--gold); transform: scale(1.3); }
+  .guide { font-size: 15px; opacity: .8; text-align: center; }
+
+  /* 작품 설명 창 */
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(12,10,8,.86); display: flex; align-items: center; justify-content: center; padding: 16px; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; } }
+  .card { width: 100%; max-width: 980px; max-height: 92vh; overflow: auto; background: #fbf6ea; border-radius: 16px; display: grid; grid-template-columns: 1.2fr 1fr; }
+  @media (max-width: 720px) { .card { grid-template-columns: 1fr; } }
+  .card .pic { background: #2b2620; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .card .pic img { max-width: 100%; max-height: 74vh; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .card .txt { padding: 26px 24px; position: relative; }
+  .card h2 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 30px; margin: 0 0 4px; }
+  .card .by { color: #6b604f; margin: 0 0 16px; }
+  .card .desc { font-size: 17px; line-height: 1.8; margin: 0 0 16px; }
+  .card .ask { background: #efe4cb; border-radius: 10px; padding: 12px 14px; font-size: 16px; line-height: 1.6; }
+  .card .ask b { font-family: "Jua", sans-serif; font-weight: 400; color: #8f6d22; }
+  .card .nav { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .card .nav button { font-family: "Jua", sans-serif; font-size: 17px; border: 0; border-radius: 12px; padding: 11px 16px; cursor: pointer; background: var(--wain); color: #fff; }
+  .card .nav button.ghost { background: #e2d6bb; color: var(--ink); }
+  .x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #e2d6bb; font-size: 18px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>복도 끝 작은 미술관</h1><p>천천히 걸으며 그림을 감상해요. 그림을 누르면 설명이 나와요.</p></div>
+  <span class="grow"></span>
+  <button class="chip" id="soundBtn">🔊 소리 켜짐</button>
+</header>
+
+<section class="hall">
+  <div class="wainline"></div>
+  <div class="floor"></div>
+  <div class="track" id="track"></div>
+  <button class="arrow l" id="prev" aria-label="이전 작품">◀</button>
+  <button class="arrow r" id="next" aria-label="다음 작품">▶</button>
+</section>
+
+<div class="below">
+  <div class="dots" id="dots"></div>
+  <div class="guide" id="guide"></div>
+</div>
+
+<div class="modal hidden" id="modal"><div class="card" id="card"></div></div>
+
+<script>
+// ===== 작품 (선생님 수업에 맞게 바꾸세요. 학생 작품 사진으로 바꾸면 '우리 반 전시회'가 돼요) =====
+// 그림은 저작권이 끝난 작품을 위키미디어 공용에서 불러옵니다.
+const W = "https://thumb.wikimedia.org/wikipedia/commons/thumb/";
+const ART = [
+  { title: "별이 빛나는 밤", artist: "빈센트 반 고흐", year: "1889년", img: W + "e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/960px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+    desc: "고흐가 프랑스 생레미의 요양원 창밖 풍경을 기억과 상상을 더해 그린 그림이에요. 소용돌이치는 밤하늘과 불꽃처럼 솟은 사이프러스 나무가 고요한 마을과 대비를 이룹니다.",
+    ask: "하늘의 굵은 붓질을 보면 어떤 소리나 움직임이 느껴지나요?" },
+  { title: "모나리자", artist: "레오나르도 다 빈치", year: "1503~1519년경", img: W + "e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/960px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+    desc: "윤곽선을 안개처럼 부드럽게 번지게 하는 '스푸마토' 기법으로 그려, 입가의 미소가 보는 각도에 따라 달라 보여요. 지금은 프랑스 루브르 박물관에 있습니다.",
+    ask: "인물의 표정은 웃고 있나요, 아닌가요? 그렇게 생각한 까닭은?" },
+  { title: "진주 귀걸이를 한 소녀", artist: "요하네스 페르메이르", year: "1665년경", img: W + "0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg",
+    desc: "어두운 배경 속에서 고개를 돌린 소녀를 그렸어요. 빛을 받아 반짝이는 진주와 선명한 파란 터번이 시선을 붙잡습니다. 빛을 다루는 솜씨로 유명한 작품이에요.",
+    ask: "그림에서 가장 밝은 곳은 어디인가요? 빛은 어느 쪽에서 오고 있을까요?" },
+  { title: "가나가와 해변의 높은 파도", artist: "가쓰시카 호쿠사이", year: "1831년경", img: W + "a/a5/Tsunami_by_hokusai_19th_century.jpg/960px-Tsunami_by_hokusai_19th_century.jpg",
+    desc: "후지산을 여러 곳에서 바라본 목판화 연작 가운데 한 점이에요. 거대한 파도 아래 배들이 위태롭고, 멀리 작은 후지산이 보입니다. 유럽 화가들에게도 큰 영향을 주었어요.",
+    ask: "큰 파도와 작은 후지산, 화가는 무엇을 더 크게 보이게 하고 싶었을까요?" },
+  { title: "인상, 해돋이", artist: "클로드 모네", year: "1872년", img: W + "5/59/Monet_-_Impression%2C_Sunrise.jpg/960px-Monet_-_Impression%2C_Sunrise.jpg",
+    desc: "프랑스 르아브르 항구의 안개 낀 아침을 빠른 붓질로 담았어요. 이 그림의 제목에서 '인상주의'라는 이름이 생겨났습니다.",
+    ask: "자세히 그리지 않았는데도 아침이라는 것을 어떻게 알 수 있나요?" },
+  { title: "씨름", artist: "김홍도", year: "18세기 후반", img: W + "e/ef/Danwon_Ssireum.jpg/960px-Danwon_Ssireum.jpg",
+    desc: "『단원 풍속도첩』에 실린 그림으로, 둥글게 둘러앉은 구경꾼 가운데에서 두 사람이 씨름을 하고 있어요. 구경꾼마다 표정과 자세가 달라 장면이 살아 있는 듯합니다.",
+    ask: "구경꾼들의 표정을 보고, 누가 이길 것 같은지 맞혀 보세요." },
+  { title: "인왕제색도", artist: "정선", year: "1751년", img: W + "a/a7/Inwangjesaekdo.jpg/960px-Inwangjesaekdo.jpg",
+    desc: "비가 갠 뒤 안개가 피어오르는 인왕산을 그렸어요. 우리 산천을 직접 보고 그린 '진경산수화'의 대표작이며, 국보로 지정되어 있습니다.",
+    ask: "젖은 바위와 피어오르는 안개를 어떻게 표현했는지 찾아보세요." },
+  { title: "미인도", artist: "신윤복", year: "18세기 말~19세기 초", img: "https://upload.wikimedia.org/wikipedia/commons/6/69/Hyewon-Miindo.jpg",
+    desc: "얹은머리를 하고 노리개를 만지작거리는 여인을 섬세한 선과 은은한 색으로 그렸어요. 조선 후기 여인의 옷차림과 멋을 엿볼 수 있는 작품입니다.",
+    ask: "여인의 옷차림에서 지금과 다른 점, 비슷한 점을 찾아보세요." },
+];
+
+// ===== 소리 (파일 없이 웹 오디오, 배경음 없이 효과음만) =====
+let ctx = null, master = null, soundOn = true;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function tone(f, start, dur, type = "sine", vol = 0.1) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function step(start) {   // 발소리: 짧은 잡음을 낮게 거름
+  if (!soundOn) return; const c = audio(), n = c.sampleRate * 0.09, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0.5;
+  s.buffer = b; s.connect(f); f.connect(g); g.connect(master); s.start(c.currentTime + start);
+}
+const sfx = {
+  walk() { step(0); step(0.22); },
+  open() { [784, 988, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, "sine", 0.08)); },
+  close() { tone(660, 0, 0.18, "sine", 0.06); },
+};
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); };
+
+// ===== 전시 =====
+const $ = id => document.getElementById(id);
+let cur = 0, openIdx = -1;
+const track = $("track");
+ART.forEach((a, i) => {
+  const ex = document.createElement("div"); ex.className = "exhibit";
+  ex.innerHTML = `<span class="beam"></span><span class="lamp"></span>
+    <button class="frame" aria-label="${a.title} 자세히 보기"><div class="mat"><img src="${a.img}" alt="${a.title}" loading="lazy"></div></button>
+    <div class="plaque"><b>${a.title}</b><span>${a.artist} · ${a.year}</span></div>`;
+  ex.querySelector("img").onerror = e => { e.target.outerHTML = `<div class="miss">${a.title}<br><small>(그림을 불러오지 못했어요)</small></div>`; };
+  ex.querySelector(".frame").onclick = () => { go(i); openCard(i); };
+  track.appendChild(ex);
+  const d = document.createElement("button"); d.className = "dot"; d.setAttribute("aria-label", `${i + 1}번째 작품`); d.onclick = () => go(i); $("dots").appendChild(d);
+});
+const exhibits = [...track.children], dots = [...$("dots").children];
+function mark(i) {
+  cur = i; exhibits.forEach((e, k) => e.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i));
+  $("guide").textContent = `${i + 1} / ${ART.length} · ${ART[i].title} — 그림을 누르면 설명이 나와요`;
+}
+function go(i) {
+  i = Math.max(0, Math.min(ART.length - 1, i)); if (i !== cur) sfx.walk();
+  const e = exhibits[i]; track.scrollTo({ left: e.offsetLeft - (track.clientWidth - e.offsetWidth) / 2 }); mark(i);
+}
+// 손으로 밀어서 걸을 때도 가운데 작품을 찾아 표시
+let scrollT;
+track.addEventListener("scroll", () => {
+  clearTimeout(scrollT);
+  scrollT = setTimeout(() => {
+    const mid = track.scrollLeft + track.clientWidth / 2;
+    let best = 0; exhibits.forEach((e, k) => { if (Math.abs(e.offsetLeft + e.offsetWidth / 2 - mid) < Math.abs(exhibits[best].offsetLeft + exhibits[best].offsetWidth / 2 - mid)) best = k; });
+    if (best !== cur) { sfx.walk(); mark(best); }
+  }, 120);
+});
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+
+function openCard(i) {
+  openIdx = i; const a = ART[i];
+  $("card").innerHTML = `<div class="pic"><img src="${a.img}" alt="${a.title}"></div>
+    <div class="txt"><button class="x" id="x" aria-label="닫기">✕</button>
+      <h2>${a.title}</h2><p class="by">${a.artist} · ${a.year}</p>
+      <p class="desc">${a.desc}</p>
+      <div class="ask"><b>감상 질문</b><br>${a.ask}</div>
+      <div class="nav"><button class="ghost" id="mPrev">◀ 이전 작품</button><button class="ghost" id="mNext">다음 작품 ▶</button><button id="mClose">복도로 돌아가기</button></div>
+    </div>`;
+  $("modal").classList.remove("hidden"); sfx.open();
+  $("x").onclick = $("mClose").onclick = closeCard;
+  $("mPrev").onclick = () => { if (i > 0) { go(i - 1); openCard(i - 1); } };
+  $("mNext").onclick = () => { if (i < ART.length - 1) { go(i + 1); openCard(i + 1); } };
+}
+function closeCard() { $("modal").classList.add("hidden"); openIdx = -1; sfx.close(); }
+$("modal").onclick = e => { if (e.target.id === "modal") closeCard(); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && openIdx >= 0) closeCard();
+  if (e.key === "ArrowRight") openIdx >= 0 ? $("mNext").click() : go(cur + 1);
+  if (e.key === "ArrowLeft") openIdx >= 0 ? $("mPrev").click() : go(cur - 1);
+  if (e.key === "Enter" && openIdx < 0 && document.activeElement === document.body) openCard(cur);
+});
+mark(0);
+</script>
+</body>
+</html>

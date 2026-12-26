@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 포토부스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#FFF4F7;--ink:#3B2F3A;--sub:#7D6878;--pk:#E2638F;--line:#F3D3DE;--jua:'Jua',sans-serif;--pre:'Pretendard',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--pre);background:var(--bg);color:var(--ink);word-break:keep-all;font-size:18px;min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 70px}
+h1{font-family:var(--jua);font-weight:400;font-size:clamp(32px,6vw,48px);color:var(--pk)}
+.lead{color:var(--sub);margin-top:4px}
+.main{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-top:20px}
+.stage{background:#2a2228;border-radius:22px;position:relative;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stage .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:14px}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--jua);font-size:150px;color:#fff;text-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.on{animation:fl .4s ease}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+.shotno{position:absolute;left:14px;top:12px;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:16px}
+.panel{background:#fff;border:2px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.panel h3{font-family:var(--jua);font-weight:400;font-size:22px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 13px;font:700 16px var(--pre);cursor:pointer;color:var(--ink)}
+.opt.on{border-color:var(--pk);background:#FDE7EF;color:#B83B67}
+input[type=text]{width:100%;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font:600 17px var(--pre)}
+.big{border:0;border-radius:16px;padding:16px;font:400 26px var(--jua);background:var(--pk);color:#fff;cursor:pointer;box-shadow:0 5px 0 #B83B67}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #B83B67}
+.big:disabled{opacity:.5}
+.ghost{border:2px solid var(--pk);background:#fff;color:var(--pk);border-radius:14px;padding:10px 16px;font:700 17px var(--pre);cursor:pointer}
+.result{display:none;margin-top:24px;text-align:center}
+.result.on{display:block}
+.result canvas{max-width:min(100%,520px);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.result .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.note{color:var(--sub);font-size:15px}
+.snd{position:fixed;right:14px;bottom:14px;border:0;background:#fff;border-radius:999px;padding:8px 14px;font:700 15px var(--pre);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;z-index:4}
+@media (max-width:760px){.main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📸 우리 반 포토부스</h1>
+  <p class="lead">학급 행사 날, 프레임을 고르고 버튼 하나로 찰칵! 사진은 이 기기에만 있고 어디에도 올라가지 않아요.</p>
+  <div class="main">
+    <div class="stage" id="stage">
+      <video id="cam" playsinline muted></video>
+      <div class="msg" id="msg"><div style="font-size:60px">📷</div><div>아래 <b>카메라 켜기</b>를 누르고 허용해 주세요</div>
+        <button class="ghost" id="camBtn" type="button" style="background:#fff">카메라 켜기</button>
+        <label class="note" style="color:#ddd;cursor:pointer;text-decoration:underline">카메라가 없으면 사진 고르기<input id="file" type="file" accept="image/*" multiple hidden></label></div>
+      <div class="shotno" id="shotno" hidden></div>
+      <div class="count" id="count"></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <div class="panel">
+      <div><h3>① 행사 이름</h3><input type="text" id="title" value="1학년 1반 학급 축제" maxlength="20"></div>
+      <div><h3>② 프레임</h3><div class="opts" id="frames"></div></div>
+      <div><h3>③ 컷 수</h3><div class="opts" id="layouts"></div></div>
+      <div><h3>④ 스티커</h3><div class="opts" id="stickers"></div></div>
+      <button class="big" id="shoot" type="button" disabled>찰칵! 📸</button>
+      <p class="note">3초 세고 찍어요. 4컷은 네 번 연속으로 찍어요.</p>
+    </div>
+  </div>
+  <div class="result" id="result">
+    <canvas id="out"></canvas>
+    <div class="row"><button class="big" id="save" type="button" style="font-size:22px;padding:12px 22px">💾 사진 저장</button><button class="ghost" id="again" type="button">다시 찍기</button></div>
+    <p class="note" style="margin-top:10px">친구 얼굴이 나온 사진은 친구에게 물어보고 공유해요.</p>
+  </div>
+</div>
+<button class="snd" id="snd" type="button">🔊 소리 켜짐</button>
+<script>
+const FRAMES = {
+  festa:{name:'🎉 축제', bg:'#FFD6E4', bg2:'#FFB3CC', ink:'#9C2E58', deco:['🎉','🎈','✨','🎊']},
+  sports:{name:'🏃 체육대회', bg:'#D5F0D9', bg2:'#9ED9A8', ink:'#2C6B3A', deco:['🏆','⚽','🏃','🥇']},
+  grad:{name:'🌸 종업식', bg:'#E6E0FA', bg2:'#C7BAF2', ink:'#4E3D96', deco:['🌸','🎓','💐','⭐']},
+  film:{name:'🎞 필름', bg:'#2C2C2C', bg2:'#111', ink:'#FFFFFF', deco:['★','★','★','★']}
+};
+const LAYOUTS = {one:'1컷', four:'4컷'};
+const STICKERS = ['없음','💖','😎','👑','🐣','🌈'];
+let frame = 'festa', layout = 'four', sticker = '💖', sound = true, ac, stream = null, busy = false;
+const $ = s => document.querySelector(s);
+
+function tone(f, d = .12, v = .1, type = 'sine'){
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {}
+}
+function shutter(){
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const n = ac.sampleRate * .09, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .35; s.buffer = b; s.connect(g).connect(ac.destination); s.start(); } catch (e) {}
+}
+function opts(el, items, cur, cb){
+  el.innerHTML = Object.entries(items).map(([k, v]) => `<button class="opt ${k === cur ? 'on' : ''}" data-k="${k}" type="button">${v.name || v}</button>`).join('');
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => { cb(b.dataset.k); tone(620); el.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b)); });
+}
+opts($('#frames'), FRAMES, frame, k => frame = k);
+opts($('#layouts'), LAYOUTS, layout, k => layout = k);
+opts($('#stickers'), Object.fromEntries(STICKERS.map(s => [s, s])), sticker, k => sticker = k);
+
+$('#camBtn').onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:1280}, height:{ideal:960}}, audio:false});
+    $('#cam').srcObject = stream; await $('#cam').play();
+    $('#msg').style.display = 'none'; $('#shoot').disabled = false; tone(880);
+  } catch (e) {
+    $('#msg').querySelector('div:nth-child(2)').innerHTML = '카메라를 쓸 수 없어요.<br>권한을 허용하거나, 아래에서 사진을 골라 주세요.';
+  }
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function grab(){
+  const v = $('#cam'), w = v.videoWidth, h = v.videoHeight, c = document.createElement('canvas');
+  const tw = 800, th = 600; c.width = tw; c.height = th; const x = c.getContext('2d');
+  const s = Math.max(tw / w, th / h), dw = w * s, dh = h * s;
+  x.translate(tw, 0); x.scale(-1, 1); x.drawImage(v, (tw - dw) / 2, (th - dh) / 2, dw, dh); return c;
+}
+function fromImage(img){
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d');
+  const s = Math.max(800 / img.width, 600 / img.height); x.drawImage(img, (800 - img.width * s) / 2, (600 - img.height * s) / 2, img.width * s, img.height * s); return c;
+}
+$('#shoot').onclick = async () => {
+  if (busy) return; busy = true; $('#shoot').disabled = true;
+  const n = layout === 'four' ? 4 : 1, shots = [];
+  for (let i = 0; i < n; i++) {
+    $('#shotno').hidden = n === 1; $('#shotno').textContent = `${i + 1} / ${n}`;
+    for (let k = 3; k > 0; k--) { $('#count').textContent = k; tone(k === 1 ? 990 : 660, .15); await wait(800); }
+    $('#count').textContent = ''; shutter(); $('#flash').classList.remove('on'); void $('#flash').offsetWidth; $('#flash').classList.add('on');
+    shots.push(grab()); await wait(600);
+  }
+  $('#shotno').hidden = true; compose(shots); busy = false; $('#shoot').disabled = false;
+};
+$('#file').onchange = async e => {
+  const files = [...e.target.files].slice(0, layout === 'four' ? 4 : 1); if (!files.length) return;
+  const shots = await Promise.all(files.map(f => new Promise(r => { const im = new Image(); im.onload = () => r(fromImage(im)); im.src = URL.createObjectURL(f); })));
+  while (layout === 'four' && shots.length < 4) shots.push(shots[shots.length - 1]);
+  compose(shots);
+};
+function rr(x, X, Y, W, H, R){ x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+function compose(shots){
+  const F = FRAMES[frame], c = $('#out'), x = c.getContext('2d'), four = shots.length > 1;
+  const pw = four ? 340 : 720, ph = four ? 255 : 540, gap = 18, pad = 30, head = 70, foot = 110;
+  c.width = four ? pad * 2 + pw * 2 + gap : pad * 2 + pw;
+  c.height = head + (four ? ph * 2 + gap : ph) + foot;
+  const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, F.bg); g.addColorStop(1, F.bg2); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  x.font = '30px Jua, sans-serif'; x.textAlign = 'center'; x.fillStyle = F.ink; x.fillText(F.deco.join('  '), c.width / 2, 48);
+  shots.forEach((s, i) => {
+    const col = four ? i % 2 : 0, row = four ? Math.floor(i / 2) : 0;
+    const X = pad + col * (pw + gap), Y = head + row * (ph + gap);
+    x.save(); rr(x, X, Y, pw, ph, 14); x.clip(); x.drawImage(s, X, Y, pw, ph); x.restore();
+    x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.9)'; rr(x, X, Y, pw, ph, 14); x.stroke();
+    if (sticker !== '없음') { x.font = (four ? 44 : 80) + 'px sans-serif'; x.fillText(sticker, X + pw - (four ? 30 : 56), Y + ph - (four ? 16 : 26)); }
+  });
+  const fy = c.height - foot;
+  x.fillStyle = F.ink; x.font = '42px Jua, sans-serif'; x.fillText($('#title').value || '우리 반', c.width / 2, fy + 56);
+  const d = new Date(); x.font = '22px Pretendard, sans-serif'; x.globalAlpha = .8;
+  x.fillText(`${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`, c.width / 2, fy + 90); x.globalAlpha = 1;
+  $('#result').classList.add('on'); $('#result').scrollIntoView({behavior:'smooth'});
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .2, .08, 'triangle'), i * 110));
+}
+$('#save').onclick = () => { const a = document.createElement('a'); a.download = `포토부스_${Date.now()}.png`; a.href = $('#out').toDataURL('image/png'); a.click(); tone(880); };
+$('#again').onclick = () => { $('#result').classList.remove('on'); scrollTo({top:0, behavior:'smooth'}); };
+$('#snd').onclick = () => { sound = !sound; $('#snd').textContent = sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
+</script>
+</body>
+</html>

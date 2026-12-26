@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조선의 서재를 탈출하라!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #f6edd6; --ink: #3a2a1c; --red: #b8452e; --gold: #e0b04a; --green: #4d8a4f; --dark: #1c120b; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 14px 12px 44px; color: var(--ink);
+    font-family: "Gowun Batang", "Batang", serif;
+    background: radial-gradient(circle at 50% 0, #4a3020 0, #22150c 70%);
+    display: flex; justify-content: center;
+  }
+  .wrap { width: 100%; max-width: 940px; }
+  .jua { font-family: "Jua", sans-serif; font-weight: 400; }
+  .hidden { display: none !important; }
+  button { font: inherit; }
+
+  /* ---------- 시작 / 끝 카드 ---------- */
+  .paper {
+    max-width: 560px; margin: 30px auto; background: var(--paper); border-radius: 12px; padding: 28px 24px; text-align: center;
+    box-shadow: 0 14px 40px rgba(0,0,0,.5); border: 1px solid #d9c9a0;
+    background-image: radial-gradient(rgba(140,110,60,.08) 1px, transparent 1px); background-size: 6px 6px;
+  }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 34px; margin: 4px 0 10px; color: var(--red); }
+  .story { font-size: 18px; line-height: 1.75; margin: 0 0 18px; }
+  .who { display: flex; gap: 8px; justify-content: center; margin: 6px 0 14px; flex-wrap: wrap; }
+  .who input { font-family: "Jua", sans-serif; font-size: 20px; padding: 12px 14px; border: 2px solid #b79a66; border-radius: 12px; width: 160px; background: #fffaf0; color: var(--ink); text-align: center; }
+  .btn {
+    font-family: "Jua", sans-serif; font-size: 22px; border: 0; border-radius: 14px; padding: 15px 34px; cursor: pointer;
+    background: var(--red); color: #fff; box-shadow: 0 5px 0 #7d2c1c; margin: 4px;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #7d2c1c; }
+  .btn.gray { background: #8a7a62; box-shadow: 0 5px 0 #5b4f3e; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .warn { color: var(--red); min-height: 24px; font-family: "Jua", sans-serif; }
+  .stat { font-family: "Jua", sans-serif; font-size: 22px; margin: 6px 0; }
+
+  /* ---------- 상단 표시줄 ---------- */
+  .hud { display: flex; align-items: center; gap: 8px; color: #f3e3c3; font-family: "Jua", sans-serif; font-size: 17px; margin-bottom: 8px; flex-wrap: wrap; }
+  .hud .grow { flex: 1; }
+  .chip { background: rgba(255,240,210,.12); border: 1px solid rgba(255,240,210,.25); border-radius: 999px; padding: 6px 12px; color: #f3e3c3; cursor: default; }
+  button.chip { cursor: pointer; }
+  button.chip:hover { background: rgba(255,240,210,.22); }
+
+  /* ---------- 방 ---------- */
+  .scene {
+    position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; user-select: none;
+    background:
+      linear-gradient(#0000 78%, #6b4a2c 78%, #553820 100%),
+      repeating-linear-gradient(90deg, #5a3a24 0 7%, #4d311e 7% 7.4%, #5f3e27 7.4% 14%);
+    box-shadow: 0 16px 44px rgba(0,0,0,.6), inset 0 0 80px rgba(0,0,0,.45);
+    touch-action: manipulation;
+  }
+  .scene::after { /* 바닥 널빤지 */
+    content: ""; position: absolute; left: 0; right: 0; top: 78%; bottom: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 11.5%, rgba(0,0,0,.18) 11.5% 11.8%);
+  }
+  .obj { position: absolute; border: 0; background: none; padding: 0; cursor: pointer; z-index: 2; }
+  .obj .tag {
+    position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); white-space: nowrap;
+    font-family: "Jua", sans-serif; font-size: clamp(11px, 1.6vw, 15px); color: #f6e7c8; background: rgba(0,0,0,.45);
+    padding: 2px 9px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .lit .obj .tag { opacity: .95; }
+  .obj:hover { filter: brightness(1.15); }
+  .obj.done { filter: saturate(.6) brightness(.95); }
+
+  /* 책장 */
+  #shelf { left: 3%; top: 10%; width: 19%; height: 82%; background: #3b2414; border: 6px solid #2a180c; border-radius: 4px; }
+  .in { position: absolute; inset: 5% 7%; display: grid; grid-template-rows: repeat(4, 1fr); gap: 5%; }
+  #chest .in { inset: 9%; grid-template-rows: 1fr 1fr; gap: 8%; }
+  #shelf .row { display: block; width: 100%; height: 100%; border-bottom: 5px solid #2a180c; background-repeat: no-repeat; background-position: left bottom;
+    background-image: repeating-linear-gradient(90deg, #7d3b2a 0 10%, #2f5d50 10% 19%, #8a6a2e 19% 27%, #0000 27% 31%, #3c4f7a 31% 41%, #6b3f6b 41% 49%, #4d6b2f 49% 58%, #0000 58% 100%); background-size: 100% 78%; }
+  #shelf .row:nth-child(2) { background-size: 85% 68%; background-position: right bottom; }
+  #shelf .row:nth-child(3) { background-size: 100% 84%; transform: scaleX(-1); }
+  #shelf .row:nth-child(4) { background-size: 70% 72%; }
+  /* 족자 */
+  #scroll { left: 30%; top: 7%; width: 12%; height: 46%; }
+  #scroll .rod { position: absolute; left: -8%; right: -8%; height: 5%; background: #2a180c; border-radius: 6px; }
+  #scroll .rod.t { top: 0; } #scroll .rod.b { bottom: 0; }
+  #scroll .cloth { position: absolute; left: 0; right: 0; top: 4%; bottom: 4%; background: #efe3c4; border: 3px solid #8b6b3d; transition: transform .8s ease; transform-origin: top; }
+  #scroll .cloth::before { content: "산수화"; position: absolute; inset: 14% 10% auto; height: 60%; background: linear-gradient(#efe3c4 30%, #b8c2a8 31% 45%, #efe3c4 46% 55%, #93a184 56% 70%, #efe3c4 71%); border-radius: 30% 30% 4px 4px; color: transparent; }
+  #scroll.open .cloth { transform: scaleY(.15); }
+  /* 창문 */
+  .window { position: absolute; left: 47%; top: 12%; width: 15%; height: 26%; border: 6px solid #2a180c; background: #23324a;
+    background-image: linear-gradient(#2a180c 0 0), linear-gradient(90deg, #2a180c 0 0); background-size: 100% 4px, 4px 100%; background-position: center; background-repeat: no-repeat; z-index: 1; }
+  .window::after { content: ""; position: absolute; right: 14%; top: 16%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: #f7e8a8; box-shadow: 0 0 18px #f7e8a8; }
+  /* 책상 */
+  .desk { position: absolute; left: 26%; top: 64%; width: 27%; height: 28%; z-index: 1; }
+  .desk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18%; background: #7a4f2c; border-radius: 4px; box-shadow: 0 4px 0 #4a2f19; }
+  .desk::after { content: ""; position: absolute; left: 8%; right: 8%; top: 18%; bottom: 0; border-left: 10px solid #4a2f19; border-right: 10px solid #4a2f19; }
+  /* 촛대 */
+  #candle { left: 42%; top: 46%; width: 8%; height: 18%; font-size: clamp(30px, 6vw, 60px); line-height: 1; z-index: 6; display: flex; align-items: flex-end; justify-content: center; }
+  #candle .glow { position: absolute; left: 50%; top: 35%; width: 80px; height: 80px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(#ffd27a88, transparent 70%); animation: flick 1.4s infinite alternate; pointer-events: none; }
+  @keyframes flick { to { opacity: .55; transform: translate(-50%, -50%) scale(1.15); } }
+  /* 상자 */
+  #box { left: 55%; top: 73%; width: 10%; height: 19%; background: #8a5a30; border: 4px solid #5a3818; border-radius: 6px; box-shadow: inset 0 -10px 0 #6e4624; }
+  #box::before { content: "🔒"; position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: clamp(14px, 2.4vw, 24px); }
+  #box.open::before { content: "📜"; }
+  /* 반닫이 (서랍장) */
+  #chest { left: 66%; top: 55%; width: 14%; height: 37%; background: #6b3f1f; border: 5px solid #3e220e; border-radius: 4px; }
+  #chest i { display: block; background: #7d4b26; border: 3px solid #3e220e; border-radius: 3px; position: relative; }
+  #chest i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18%; height: 18%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--gold); }
+  #chest.open i:first-child { transform: translateY(14%); box-shadow: 0 6px 0 #2a180c; }
+  /* 문 */
+  #door { left: 82%; top: 12%; width: 15%; height: 80%; perspective: 500px; }
+  #door .frame { position: absolute; inset: 0; background: radial-gradient(circle, #fff6c8, #f4c95d 60%, #d99b2b); border: 6px solid #2a180c; }
+  #door .leaf { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #6b4428 0 14%, #5a3a22 14% 15%); border: 6px solid #2a180c; transform-origin: left; transition: transform 1.6s ease; }
+  #door .lock { position: absolute; right: 10%; top: 48%; font-size: clamp(14px, 2.4vw, 26px); }
+  #door.open .leaf { transform: rotateY(-105deg); }
+
+  /* 어둠 + 손전등 */
+  .dark {
+    position: absolute; inset: 0; z-index: 5; pointer-events: none; transition: opacity 1.2s;
+    background: radial-gradient(circle at var(--x, 46%) var(--y, 55%), rgba(0,0,0,0) 0, rgba(0,0,0,.25) 9%, rgba(0,0,0,.94) 21%);
+  }
+  .lit .dark { opacity: 0; }
+  .warmth { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 46% 54%, #ffcf7a33, transparent 55%), radial-gradient(transparent 60%, rgba(0,0,0,.45)); opacity: 0; transition: opacity 1.2s; }
+  .lit .warmth { opacity: 1; }
+
+  /* 퍼즐 창 */
+  .panel { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(15,8,3,.6); padding: 3%; }
+  .sheet {
+    width: 100%; max-width: 600px; max-height: 100%; overflow: auto; background: var(--paper); border-radius: 12px; padding: 18px 18px 16px; text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5); border: 1px solid #d9c9a0;
+  }
+  .sheet h2 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 25px; margin: 0 0 6px; color: var(--red); }
+  .sheet .clue { font-size: 17px; line-height: 1.6; margin: 0 0 12px; }
+  .sheet .clue b { color: var(--red); }
+  .say { min-height: 26px; font-family: "Jua", sans-serif; font-size: 19px; margin: 10px 0 4px; }
+  .say.no { color: var(--red); } .say.ok { color: var(--green); }
+  .books { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 170px; border-bottom: 10px solid #3b2414; padding: 0 6px; }
+  .book { width: 54px; border: 0; border-radius: 4px 4px 0 0; color: #fff; font-family: "Jua", sans-serif; font-size: 18px; writing-mode: vertical-rl; letter-spacing: 3px; cursor: pointer; transition: transform .35s; box-shadow: inset -6px 0 0 rgba(0,0,0,.18); }
+  .book.pull { transform: translateY(-28px) rotate(-6deg); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { font-family: "Jua", sans-serif; font-size: 20px; border: 2px solid #8a6a3e; background: #fffaf0; color: var(--ink); border-radius: 12px; padding: 16px 6px; cursor: pointer; position: relative; }
+  .tile.picked { background: #e3efd9; border-color: var(--green); }
+  .tile .n { position: absolute; left: 8px; top: 6px; font-size: 15px; color: var(--green); }
+  .scale { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0; }
+  .scale .tray { min-width: 190px; min-height: 74px; border-bottom: 8px solid #6b4428; border-radius: 0 0 50% 50%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; font-size: 34px; padding-bottom: 4px; }
+  .round { width: 54px; height: 54px; border-radius: 50%; border: 0; background: #8a6a3e; color: #fff; font-family: "Jua", sans-serif; font-size: 28px; cursor: pointer; }
+  .dials { display: flex; justify-content: center; gap: 12px; margin: 8px 0; }
+  .dial { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .dial b { width: 64px; height: 74px; border-radius: 12px; background: #23160d; border: 3px solid var(--gold); color: var(--gold); font-family: "Jua", sans-serif; font-weight: 400; font-size: 44px; display: flex; align-items: center; justify-content: center; }
+  .dial button { width: 64px; border: 0; border-radius: 10px; background: #8a6a3e; color: #fff; font-size: 18px; padding: 6px 0; cursor: pointer; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+
+  /* 연표 쪽지 (역사를 몰라도 풀 수 있게) */
+  details.memo { margin: 12px auto 0; max-width: 460px; text-align: left; background: #fffaf0; border: 1px dashed #b79a66; border-radius: 10px; padding: 8px 12px; }
+  details.memo summary { cursor: pointer; font-family: "Jua", sans-serif; color: #8a6a3e; font-size: 17px; }
+  .memo ol { margin: 8px 0 2px; padding: 0; list-style: none; }
+  .memo li { margin: 5px 0; font-size: 16px; line-height: 1.5; }
+  .memo li b { color: var(--red); font-family: "Jua", sans-serif; font-weight: 400; margin-right: 6px; }
+  .got { font-family: "Jua", sans-serif; font-size: 18px; color: #8a6a3e; margin: 0 0 6px; }
+  .say.big { background: #fff3cf; border-radius: 10px; padding: 8px 10px; color: #7a5a1a; }
+  /* 아래 이야기 줄 + 소지품 */
+  .narr { min-height: 30px; color: #f3e3c3; font-size: 18px; text-align: center; margin: 12px 0 8px; }
+  .bag { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .slot {
+    width: 96px; height: 74px; border-radius: 12px; border: 2px dashed rgba(255,240,210,.3); color: #f3e3c3;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Jua", sans-serif; font-size: 14px; background: none;
+  }
+  .slot.has { border-style: solid; border-color: var(--gold); background: rgba(224,176,74,.15); cursor: pointer; animation: pop .45s; }
+  .slot .ic { font-size: 26px; line-height: 1.1; }
+  @keyframes pop { 50% { transform: scale(1.15); } }
+
+  /* 교사용 탭 */
+  .tlink { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); border: 0; background: transparent; color: #b9a78a; font-size: 13px; cursor: pointer; opacity: .7; font-family: "Gowun Batang", serif; }
+  .tlink:hover { opacity: 1; text-decoration: underline; }
+  .tmodal { position: fixed; inset: 0; background: rgba(20,20,20,.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .tbox { background: #fff; color: #222; border-radius: 18px; padding: 20px; width: 100%; max-width: 760px; max-height: 85vh; overflow: auto; text-align: left; font-family: "Gowun Batang", serif; }
+  .tbox h2 { font-family: "Jua", sans-serif; font-weight: 400; margin: 0 0 10px; font-size: 24px; }
+  .tbox input { font-size: 18px; padding: 10px 12px; border: 2px solid #ccc; border-radius: 10px; width: 150px; }
+  .tbox button { font-family: "Jua", sans-serif; font-size: 16px; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: #3a2a1c; color: #fff; margin: 4px 4px 0 0; }
+  .tbox button.ghost { background: #eee; color: #333; }
+  .tbox table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+  .tbox th, .tbox td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: center; }
+  .tbox th { background: #f6f0e2; font-family: "Jua", sans-serif; font-weight: 400; }
+  .tsum { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .tsum span { background: #f6f0e2; border-radius: 999px; padding: 6px 12px; font-family: "Jua", sans-serif; }
+  .tnote { font-size: 13px; color: #888; margin-top: 10px; }
+  .terr { color: #d33; min-height: 20px; font-size: 14px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 시작 -->
+  <section id="intro" class="paper">
+    <h1>조선의 서재를 탈출하라!</h1>
+    <p class="story">눈을 떠 보니 불 꺼진 조선 시대 서재.<br>문에는 <b>숫자 세 자리 자물쇠</b>가 걸려 있다.<br>방 안의 물건을 살펴 단서를 모으고 탈출하자!<br><small>역사를 몰라도 괜찮아요. 소지품의 <b>📜 연표 쪽지</b>가 도와줄 거예요.</small></p>
+    <div class="who"><input id="sid" placeholder="모둠 번호" inputmode="numeric" autocomplete="off"><input id="sname" placeholder="닉네임" autocomplete="off"></div>
+    <div class="warn" id="whoWarn"></div>
+    <button class="btn" id="startBtn">탈출 시작</button>
+  </section>
+
+  <!-- 방 -->
+  <section id="game" class="hidden">
+    <div class="hud">
+      <span class="chip" id="me"></span>
+      <span class="grow"></span>
+      <span class="chip">⏱ <span id="clock">0:00</span></span>
+      <button class="chip" id="hintBtn">💡 힌트 3</button>
+      <button class="chip" id="soundBtn">🔊 소리 켜짐</button>
+    </div>
+    <div class="scene" id="scene">
+      <div class="window"></div>
+      <div class="desk"></div>
+      <button class="obj" id="shelf" aria-label="책장"><span class="in"><span class="row"></span><span class="row"></span><span class="row"></span><span class="row"></span></span><span class="tag">책장</span></button>
+      <button class="obj" id="scroll" aria-label="족자"><span class="rod t"></span><span class="cloth"></span><span class="rod b"></span><span class="tag">족자</span></button>
+      <button class="obj" id="chest" aria-label="반닫이"><span class="in"><i></i><i></i></span><span class="tag">반닫이</span></button>
+      <button class="obj" id="box" aria-label="나무 상자"><span class="tag">나무 상자</span></button>
+      <button class="obj" id="door" aria-label="문"><span class="frame"></span><span class="leaf"><span class="lock">🔒</span></span><span class="tag">문</span></button>
+      <div class="warmth"></div>
+      <div class="dark" id="dark"></div>
+      <button class="obj" id="candle" aria-label="촛대">🕯️<span class="glow"></span><span class="tag">촛대</span></button>
+      <div class="panel hidden" id="panel"><div class="sheet" id="sheet"></div></div>
+    </div>
+    <div class="narr" id="narr"></div>
+    <div class="bag" id="bag"></div>
+  </section>
+
+  <!-- 끝 -->
+  <section id="end" class="paper hidden">
+    <h1>탈출 성공!</h1>
+    <p class="story" id="endStory"></p>
+    <p class="stat" id="endStat"></p>
+    <div class="warn" id="submitMsg" style="color:var(--green)"></div>
+    <button class="btn" id="submitBtn">제출하기</button>
+    <button class="btn gray" id="againBtn">처음부터 다시</button>
+  </section>
+</div>
+
+<button class="tlink" id="tLink">교사용</button>
+<div class="tmodal hidden" id="tModal"><div class="tbox" id="tBox"></div></div>
+
+<script>
+// ===== 단서 (선생님 교과에 맞게 바꾸세요) =====
+const CODE = [7, 2, 5];                                        // 문 자물쇠 번호
+const BOOK = { clue: "백성이 내던 특산물(공납)을 <b>쌀로 고르게</b> 내게 한 법.<br>그 법을 <b>처음 시행한 왕</b>의 책 뒤에 단서가 있다.",
+               books: ["태조", "세종", "광해군", "숙종", "영조", "정조"], answer: "광해군",
+               fact: "대동법은 광해군 때 경기도에서 처음 시행되었어요." };
+const TIMELINE = { clue: "족자 아래 나무 패 네 개. <b>일어난 순서대로</b> 누르면 족자가 걷힌다.",
+                   items: ["임진왜란", "대동법 시행", "균역법 실시", "규장각 설치"] };   // 올바른 순서대로 적기
+const SCALE = { clue: "반닫이에 저울 자물쇠가 달려 있다.<br>“균역법 전에는 군포 <b>2필</b>. 균역법 뒤에는 몇 필? 그만큼 베를 올려라.”",
+                answer: 1, fact: "균역법은 영조 때 군포를 2필에서 1필로 줄였어요." };
+const BOX = { fact: "정조는 규장각을 세워 젊은 인재를 기르고 책을 모았어요." };
+const MEMO = [                                               // 연표 쪽지: 처음부터 소지품에 있음
+  ["1592년", "임진왜란이 일어남"],
+  ["1608년", "광해군 즉위 → 대동법 시행 (특산물 대신 쌀로 세금을 고르게)"],
+  ["1750년", "영조, 균역법 실시 → 군포를 2필에서 1필로 줄임"],
+  ["1776년", "정조 즉위 → 왕실 도서관 규장각 설치"],
+];
+const BIG = {                                                 // 같은 퍼즐에서 2번 틀리면 나오는 큰 힌트
+  book: "큰 힌트: 연표에서 '대동법'을 찾아보세요. 1608년에 즉위한 왕이에요!",
+  timeline: "큰 힌트: 연표의 연도 순서(1592 → 1608 → 1750 → 1776)대로 누르면 돼요.",
+  scale: "큰 힌트: 2필의 절반이에요. 베를 1필만 올려 보세요.",
+  door: "큰 힌트: 쪽지의 첫째·둘째·셋째 숫자를 차례로 맞춰요.",
+};
+const HINTS = {
+  dark: "책상 위에서 은은하게 빛나는 것을 눌러 보세요.",
+  book: "대동법은 임진왜란이 끝난 뒤 즉위한 왕 때, 경기도에서 처음 시작했어요.",
+  timeline: "임진왜란은 1592년, 규장각은 정조 때인 1776년이에요.",
+  scale: "균역법은 백성의 군포 부담을 '절반'으로 줄였어요.",
+  box: "족자 뒤에서 얻은 열쇠로 나무 상자를 열 수 있어요.",
+  door: "소지품의 쪽지 세 장을 눌러 숫자를 순서대로 확인해 보세요.",
+};
+
+// ===== 소리 (파일 없이 웹 오디오, 배경음 없이 효과음만) =====
+let ctx = null, master = null, soundOn = true;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function tone(f, start, dur, type = "square", vol = 0.12, slide) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol = 0.2, start = 0) {
+  if (!soundOn) return; const c = audio(), b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1200;
+  s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start(c.currentTime + start);
+}
+const sfx = {
+  knock() { tone(180, 0, 0.08, "triangle", 0.25); tone(140, 0.09, 0.08, "triangle", 0.2); },
+  light() { noise(0.5, 0.25); tone(660, 0.15, 0.5, "sine", 0.08, 990); },
+  pick() { [880, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.18, "triangle", 0.15)); },
+  wrong() { tone(150, 0, 0.25, "sawtooth", 0.13); tone(110, 0.18, 0.35, "sawtooth", 0.13); },
+  click() { tone(1800, 0, 0.03, "square", 0.12); tone(900, 0.05, 0.05, "square", 0.12); },
+  dial() { tone(1400, 0, 0.025, "square", 0.06); },
+  creak() { tone(90, 0, 1.2, "sawtooth", 0.08, 160); noise(0.8, 0.08, 0.2); },
+  win() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.6 + i * 0.13, 0.3, "triangle", 0.18)); tone(1568, 1.3, 0.6, "sine", 0.12); },
+};
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); };
+
+// ===== 교사용 탭 (이 기기에 저장된 제출 결과를 비밀번호로 확인) =====
+const Teacher = (() => {
+  const PASS = "1234"; let cfg;
+  const load = () => { try { return JSON.parse(localStorage.getItem(cfg.key)) || []; } catch (e) { return []; } };
+  const store = l => { try { localStorage.setItem(cfg.key, JSON.stringify(l)); return true; } catch (e) { return false; } };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const cols = () => ["모둠", "닉네임", ...cfg.columns, "제출 시각"];
+  const cell = (r, c) => c === "제출 시각" ? when(r.time) : (r[c] ?? "");
+  const box = () => document.getElementById("tBox"), $t = id => document.getElementById(id);
+  function close() { $t("tModal").classList.add("hidden"); }
+  function lock() {
+    box().innerHTML = `<h2>교사용</h2><p>비밀번호를 입력하세요.</p><input id="tPw" type="password" inputmode="numeric" autocomplete="off"> <button id="tGo">열기</button><button class="ghost" id="tX">닫기</button><div class="terr" id="tErr"></div>`;
+    const pw = $t("tPw"); pw.focus();
+    const go = () => pw.value === PASS ? table() : ($t("tErr").textContent = "비밀번호가 달라요.");
+    $t("tGo").onclick = go; pw.onkeydown = e => { if (e.key === "Enter") go(); }; $t("tX").onclick = close;
+  }
+  function table() {
+    const list = load().sort((a, b) => String(a.모둠).localeCompare(String(b.모둠), "ko", { numeric: true }) || a.time - b.time);
+    const people = new Set(list.map(r => r.모둠 + "/" + r.닉네임)).size, sums = cfg.summary ? cfg.summary(list) : [];
+    box().innerHTML = `<h2>제출 결과</h2>
+      <div class="tsum"><span>제출 ${list.length}건</span><span>학생 ${people}명</span>${sums.map(s => `<span>${esc(s)}</span>`).join("")}</div>
+      <button id="tCsv">CSV 내려받기</button><button class="ghost" id="tDel">기록 모두 지우기</button><button class="ghost" id="tX">닫기</button>
+      ${list.length ? `<table><tr>${cols().map(c => `<th>${c}</th>`).join("")}</tr>${list.map(r => `<tr>${cols().map(c => `<td>${esc(cell(r, c))}</td>`).join("")}</tr>`).join("")}</table>` : `<p>아직 제출한 학생이 없어요.</p>`}
+      <p class="tnote">이 기기(브라우저)에서 제출한 결과만 모여요. 학생들이 각자 기기로 하면 결과가 각 기기에 따로 저장됩니다.</p>`;
+    $t("tX").onclick = close;
+    $t("tCsv").onclick = () => {
+      const q = v => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = [cols().map(q).join(",")].concat(list.map(r => cols().map(c => q(c === "제출 시각" ? new Date(r.time).toLocaleString("ko-KR") : cell(r, c))).join(",")));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
+      a.download = `${cfg.name}_결과.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    let armed = false;
+    $t("tDel").onclick = () => { if (!armed) { armed = true; $t("tDel").textContent = "정말 지울까요? 한 번 더 누르기"; return; } store([]); table(); };
+  }
+  return {
+    init(c) { cfg = c; $t("tLink").onclick = () => { $t("tModal").classList.remove("hidden"); lock(); }; $t("tModal").onclick = e => { if (e.target.id === "tModal") close(); }; },
+    save(rec) { const l = load(); l.push({ ...rec, time: Date.now() }); return store(l); },
+  };
+})();
+Teacher.init({
+  key: "escape-joseon-results", name: "역사방탈출", columns: ["탈출 시간", "힌트", "실수"],
+  summary: l => l.length ? [`평균 탈출 ${fmtTime(l.reduce((s, r) => s + r.초, 0) / l.length)}`] : [],
+});
+
+// ===== 게임 =====
+const $ = id => document.getElementById(id);
+let st, clockTimer, student;
+const SLOTS = [["memo", "🗒️", "연표"], ["note1", "📜", "쪽지"], ["key", "🗝️", "열쇠"], ["note2", "📜", "쪽지"], ["note3", "📜", "쪽지"]];
+function fmtTime(s) { s = Math.round(s); return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, "0")}초`; }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function show(id) { ["intro", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); }
+function say(t) { $("narr").innerHTML = t; }
+
+function start() {
+  const id = $("sid").value.trim(), name = $("sname").value.trim();
+  if (!id || !name) { $("whoWarn").textContent = "모둠 번호와 닉네임을 적어 주세요."; $("intro").classList.remove("shake"); void $("intro").offsetWidth; $("intro").classList.add("shake"); return; }
+  student = { 모둠: id, 닉네임: name }; audio();
+  st = { lit: false, got: { memo: { label: "연표 쪽지" } }, done: {}, wrong: {}, hints: 3, mistakes: 0, used: 0, t0: Date.now(), dial: [0, 0, 0] };
+  $("me").textContent = `${id} ${name}`; $("whoWarn").textContent = "";
+  $("scene").classList.remove("lit"); ["shelf", "scroll", "chest", "box", "door"].forEach(k => $(k).classList.remove("open", "done"));
+  $("hintBtn").textContent = "💡 힌트 3"; closePanel(); drawBag();
+  say("앗, 너무 어둡다… 마우스(손가락)로 비춰 보며 불을 밝힐 것을 찾아보자.");
+  show("game");
+  clearInterval(clockTimer); clockTimer = setInterval(() => { const s = Math.floor((Date.now() - st.t0) / 1000); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 250);
+}
+// 손전등: 포인터를 따라 빛이 움직임
+$("scene").addEventListener("pointermove", e => { const r = $("scene").getBoundingClientRect(); $("dark").style.setProperty("--x", ((e.clientX - r.left) / r.width * 100) + "%"); $("dark").style.setProperty("--y", ((e.clientY - r.top) / r.height * 100) + "%"); });
+$("scene").addEventListener("pointerdown", e => { const r = $("scene").getBoundingClientRect(); $("dark").style.setProperty("--x", ((e.clientX - r.left) / r.width * 100) + "%"); $("dark").style.setProperty("--y", ((e.clientY - r.top) / r.height * 100) + "%"); });
+
+function drawBag() {
+  $("bag").innerHTML = "";
+  SLOTS.forEach(([k, ic, label]) => {
+    const has = st.got[k], b = document.createElement("button"); b.className = "slot" + (has ? " has" : "");
+    b.innerHTML = has ? `<span class="ic">${ic}</span>${has.label}` : `<span class="ic" style="opacity:.25">?</span>빈 칸`;
+    if (has) b.onclick = () => { sfx.knock(); if (k === "memo") openPanel(`<h2>연표 쪽지</h2><p class="clue">책상 서랍에서 찾은 낡은 쪽지. 퍼즐의 단서가 숨어 있다.</p>${memoHTML(true)}`, false); else say(has.text); };
+    $("bag").appendChild(b);
+  });
+}
+function give(k, label, text) { st.got[k] = { label, text }; sfx.pick(); drawBag(); }
+function bigHint(k, msg) { st.wrong[k] = (st.wrong[k] || 0) + 1; if (st.wrong[k] >= 2) { $("psay").className = "say big"; return msg + " " + BIG[k]; } return msg; }
+function miss(el, msg) { st.mistakes++; sfx.wrong(); if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); } return msg; }
+function memoHTML(open) { return `<details class="memo"${open ? " open" : ""}><summary>📜 연표 쪽지 펼쳐 보기</summary><ol>${MEMO.map(([y, e]) => `<li><b>${y}</b>${e}</li>`).join("")}</ol></details>`; }
+function openPanel(html, memo = true) { $("sheet").innerHTML = html + (memo ? memoHTML(false) : "") + `<div class="say" id="psay"></div><button class="btn gray" id="back">돌아가기</button>`; $("panel").classList.remove("hidden"); $("back").onclick = () => { sfx.knock(); closePanel(); }; }
+function closePanel() { $("panel").classList.add("hidden"); }
+function psay(t, cls = "") { $("psay").textContent = t; $("psay").className = "say " + cls; }
+function needLight() { if (st.lit) return false; sfx.knock(); say("너무 어두워서 잘 보이지 않는다. 먼저 불을 밝히자."); return true; }
+
+// 촛대
+$("candle").onclick = () => {
+  if (st.lit) { sfx.knock(); say("촛불이 따뜻하게 서재를 비추고 있다."); return; }
+  st.lit = true; $("scene").classList.add("lit"); sfx.light();
+  say("촛불을 밝혔다! 책장, 족자, 반닫이, 나무 상자, 잠긴 문이 보인다. 막히면 아래 🗒️ 연표 쪽지를 눌러 보자.");
+};
+// 책장 → 책 뽑기
+$("shelf").onclick = () => {
+  if (needLight()) return; sfx.knock();
+  if (st.done.book) { say("책장은 이미 살펴봤다."); return; }
+  const colors = ["#7d3b2a", "#2f5d50", "#8a6a2e", "#3c4f7a", "#6b3f6b", "#4d6b2f"];
+  openPanel(`<h2>책장</h2><p class="clue">책 사이에 끼워진 쪽지:<br>“${BOOK.clue}”</p>
+    <div class="books">${BOOK.books.map((b, i) => `<button class="book" style="height:${120 + (i % 3) * 16}px;background:${colors[i % 6]}" data-k="${b}">${b}</button>`).join("")}</div>`);
+  document.querySelectorAll(".book").forEach(el => el.onclick = () => {
+    el.classList.add("pull");
+    if (el.dataset.k === BOOK.answer) {
+      st.done.book = true; $("shelf").classList.add("done"); sfx.click();
+      psay(`책 뒤에서 쪽지가 떨어졌다! 첫째 자리는 [ ${CODE[0]} ]`, "ok");
+      give("note1", `첫째 ${CODE[0]}`, `쪽지: “자물쇠 첫째 자리는 ${CODE[0]}” — ${BOOK.fact}`);
+      say(BOOK.fact);
+    } else { psay(miss(null, "먼지만 풀풀 날린다… 이 책이 아닌가 보다."), "no"); psay(bigHint("book", $("psay").textContent), $("psay").className.replace("say ", "")); setTimeout(() => el.classList.remove("pull"), 700); }
+  });
+};
+// 족자 → 연표 순서 퍼즐
+$("scroll").onclick = () => {
+  if (needLight()) return; sfx.knock();
+  if (st.done.timeline) { say("걷힌 족자 뒤 벽에는 이제 아무것도 없다."); return; }
+  let next = 0;
+  openPanel(`<h2>족자</h2><p class="clue">${TIMELINE.clue}</p><div class="tiles" id="tiles">${shuffle(TIMELINE.items).map(t => `<button class="tile" data-k="${t}">${t}</button>`).join("")}</div>`);
+  const reset = () => { next = 0; document.querySelectorAll(".tile").forEach(t => { t.classList.remove("picked"); t.querySelector(".n")?.remove(); }); };
+  document.querySelectorAll(".tile").forEach(el => el.onclick = () => {
+    if (el.classList.contains("picked")) return;
+    if (el.dataset.k === TIMELINE.items[next]) {
+      el.classList.add("picked"); el.insertAdjacentHTML("afterbegin", `<span class="n">${next + 1}</span>`); next++; sfx.dial();
+      if (next === TIMELINE.items.length) {
+        st.done.timeline = true; $("scroll").classList.add("open", "done"); sfx.click();
+        psay("드르륵… 족자가 걷히고 그 뒤에 작은 열쇠가 숨어 있었다!", "ok");
+        give("key", "작은 열쇠", "작은 놋쇠 열쇠. 어딘가 잠긴 것을 열 수 있을 것 같다.");
+        say("연표를 맞혀 열쇠를 얻었다. 어디에 쓰는 열쇠일까?");
+      }
+    } else { psay(miss($("tiles"), "덜컥! 순서가 틀려 패가 처음으로 돌아갔다."), "no"); psay(bigHint("timeline", $("psay").textContent), $("psay").className.replace("say ", "")); reset(); }
+  });
+};
+// 반닫이 → 저울 퍼즐
+$("chest").onclick = () => {
+  if (needLight()) return; sfx.knock();
+  if (st.done.scale) { say("열린 반닫이 서랍은 비어 있다."); return; }
+  let n = 0;
+  openPanel(`<h2>반닫이</h2><p class="clue">${SCALE.clue}</p>
+    <div class="scale"><button class="round" id="minus">−</button><div class="tray" id="tray"></div><button class="round" id="plus">＋</button></div>
+    <button class="btn" id="weigh">저울에 올려놓기</button>`);
+  const draw = () => { $("tray").innerHTML = n ? "🧶".repeat(n) : `<span style="font-size:18px;color:#8a6a3e">베 0필</span>`; };
+  draw();
+  $("minus").onclick = () => { if (n > 0) { n--; sfx.dial(); draw(); } };
+  $("plus").onclick = () => { if (n < 4) { n++; sfx.dial(); draw(); } };
+  $("weigh").onclick = () => {
+    if (n === SCALE.answer) {
+      st.done.scale = true; $("chest").classList.add("open", "done"); sfx.click();
+      psay(`딸깍! 서랍이 열리고 쪽지가 나왔다. 둘째 자리는 [ ${CODE[1]} ]`, "ok");
+      give("note2", `둘째 ${CODE[1]}`, `쪽지: “자물쇠 둘째 자리는 ${CODE[1]}” — ${SCALE.fact}`);
+      say(SCALE.fact);
+    } else { psay(miss($("tray"), "저울이 기울어 버렸다. 무게가 맞지 않는다."), "no"); psay(bigHint("scale", $("psay").textContent), $("psay").className.replace("say ", "")); }
+  };
+};
+// 나무 상자 → 열쇠 필요
+$("box").onclick = () => {
+  if (needLight()) return;
+  if (st.done.box) { sfx.knock(); say("상자는 이미 비어 있다."); return; }
+  if (!st.got.key) { sfx.wrong(); say("자물쇠가 단단히 잠겨 있다. 열쇠가 필요하다."); return; }
+  st.done.box = true; $("box").classList.add("open", "done"); sfx.click();
+  give("note3", `셋째 ${CODE[2]}`, `쪽지: “자물쇠 셋째 자리는 ${CODE[2]}” — ${BOX.fact}`);
+  say(`열쇠로 상자를 열었다! 안에 쪽지가 있다: 셋째 자리는 [ ${CODE[2]} ]. ${BOX.fact}`);
+};
+// 문 → 세 자리 다이얼
+$("door").onclick = () => {
+  if (needLight()) return; sfx.knock();
+  openPanel(`<h2>잠긴 문</h2><p class="clue">숫자 세 자리 자물쇠. 모은 쪽지의 숫자를 차례로 맞춰 보자.</p><p class="got">모은 쪽지: ${["note1", "note2", "note3"].map((k, i) => st.got[k] ? CODE[i] : "?").join(" · ")}</p>
+    <div class="dials" id="dials">${[0, 1, 2].map(i => `<div class="dial"><button data-i="${i}" data-d="1">▲</button><b id="d${i}">${st.dial[i]}</b><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div>
+    <button class="btn" id="tryOpen">열어 보기</button>`);
+  document.querySelectorAll(".dial button").forEach(b => b.onclick = () => { const i = +b.dataset.i; st.dial[i] = (st.dial[i] + +b.dataset.d + 10) % 10; $("d" + i).textContent = st.dial[i]; sfx.dial(); });
+  $("tryOpen").onclick = () => {
+    if (st.dial.every((d, i) => d === CODE[i])) { sfx.click(); closePanel(); escape(); }
+    else { psay(miss($("dials"), "철컥… 열리지 않는다."), "no"); psay(bigHint("door", $("psay").textContent), $("psay").className.replace("say ", "")); }
+  };
+};
+// 힌트
+$("hintBtn").onclick = () => {
+  if (st.hints <= 0) { sfx.wrong(); say("힌트를 모두 썼어요. 스스로 해 볼까요?"); return; }
+  const step = !st.lit ? "dark" : !st.done.book ? "book" : !st.done.timeline ? "timeline" : !st.done.scale ? "scale" : !st.done.box ? "box" : "door";
+  st.hints--; st.used++; $("hintBtn").textContent = `💡 힌트 ${st.hints}`; sfx.pick(); say("힌트: " + HINTS[step]);
+};
+function escape() {
+  clearInterval(clockTimer); st.sec = (Date.now() - st.t0) / 1000;
+  $("door").classList.add("open"); sfx.creak(); sfx.win();
+  say("문이 천천히 열리며 밝은 빛이 쏟아진다…");
+  setTimeout(() => {
+    show("end");
+    $("endStory").innerHTML = `자물쇠 번호 <b>${CODE.join("")}</b>로 문이 열렸다!<br>${student.닉네임}, 조선의 서재를 탈출했어요.`;
+    $("endStat").textContent = `⏱ ${fmtTime(st.sec)} · 힌트 ${st.used}번 · 실수 ${st.mistakes}번`;
+    $("submitBtn").disabled = false; $("submitBtn").textContent = "제출하기"; $("submitMsg").textContent = "";
+  }, 2200);
+}
+$("submitBtn").onclick = () => {
+  const ok = Teacher.save({ ...student, "탈출 시간": fmtTime(st.sec), 초: Math.round(st.sec), 힌트: st.used + "번", 실수: st.mistakes + "번" });
+  sfx.pick(); $("submitBtn").disabled = true; $("submitBtn").textContent = "제출 완료 ✓";
+  $("submitMsg").textContent = ok ? "제출했어요! 선생님이 결과를 확인할 수 있어요." : "이 브라우저에서는 저장이 막혀 있어요.";
+};
+$("startBtn").onclick = start;
+$("sname").onkeydown = e => { if (e.key === "Enter") start(); };
+$("againBtn").onclick = () => { show("intro"); };
+</script>
+</body>
+</html>

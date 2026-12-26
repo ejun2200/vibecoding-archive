@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달은 왜 모양이 바뀔까?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root { --moon: #ffe27a; --ink: #eef1ff; --sub: #a9b2d8; --panel: rgba(255,255,255,.06); --accent: #ffcf4a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px; color: var(--ink); font-family: "Gowun Dodum", "Malgun Gothic", sans-serif;
+    background:
+      radial-gradient(1.5px 1.5px at 10% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 30% 70%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 55% 15%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 80% 40%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 90% 85%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 45% 90%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 70% 60%, #cfd8ff 50%, transparent 51%), radial-gradient(circle at 50% 120%, #1b2350, #090b1c 70%);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; text-align: center; position: relative; }
+  .sound { position: absolute; top: 4px; right: 0; border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.14); color: var(--ink); font-family: "Jua", sans-serif; font-size: 15px; cursor: pointer; }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 34px; margin: 46px 0 4px; }
+  .sub { color: var(--sub); margin: 0 0 16px; font-size: 17px; }
+  .panels { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 720px) { .panels { grid-template-columns: 1fr 1fr; } }
+  .panel { background: var(--panel); border-radius: 22px; padding: 14px; }
+  .panel h2 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 20px; margin: 4px 0 6px; color: var(--sub); }
+  svg { width: 100%; height: auto; display: block; }
+  .phase { font-family: "Jua", sans-serif; font-size: 40px; color: var(--accent); margin: 6px 0 0; min-height: 52px; }
+  .day { font-family: "Jua", sans-serif; font-size: 20px; color: var(--sub); }
+  .controls { margin: 18px 0 8px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  input[type=range] { width: min(520px, 90vw); accent-color: var(--accent); height: 30px; }
+  .btn { font-family: "Jua", sans-serif; font-size: 20px; border: 0; border-radius: 14px; padding: 12px 26px; cursor: pointer; color: #1b1f3a; background: var(--accent); box-shadow: 0 4px 0 #b88d1c; }
+  .btn.alt { background: #8fb2ff; box-shadow: 0 4px 0 #5a77c0; }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .quiz { margin-top: 14px; }
+  .qopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; margin: 10px auto 0; }
+  .qopt { font-family: "Jua", sans-serif; font-size: 20px; padding: 14px 6px; border-radius: 14px; border: 2px solid #8fb2ff; background: rgba(143,178,255,.12); color: var(--ink); cursor: pointer; }
+  .qmsg { font-family: "Jua", sans-serif; font-size: 22px; min-height: 32px; margin-top: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="sound" id="soundBtn">🔊 소리 켜짐</button>
+  <h1>달은 왜 모양이 바뀔까? 🌙</h1>
+  <p class="sub">날짜를 움직여 달의 위치와 모양을 함께 살펴봐요</p>
+
+  <div class="panels">
+    <div class="panel">
+      <h2>우주에서 내려다본 모습</h2>
+      <svg viewBox="0 0 360 300" id="topView" aria-label="태양, 지구, 달의 위치">
+        <defs>
+          <radialGradient id="sunG"><stop offset="0" stop-color="#fff6c0"/><stop offset=".6" stop-color="#ffcc33"/><stop offset="1" stop-color="#ff9d00" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="-10" cy="150" r="70" fill="url(#sunG)"/>
+        <text x="16" y="38" fill="#ffd45e" font-size="16" font-family="Jua">태양 ☀️</text>
+        <g stroke="#ffd45e" stroke-opacity=".35" stroke-width="2">
+          <line x1="60" y1="70" x2="110" y2="70"/><line x1="60" y1="150" x2="110" y2="150"/><line x1="60" y1="230" x2="110" y2="230"/>
+        </g>
+        <circle cx="220" cy="150" r="95" fill="none" stroke="#5f6aa8" stroke-dasharray="4 6"/>
+        <circle cx="220" cy="150" r="24" fill="#3d7be0"/>
+        <path d="M220 126 A24 24 0 0 0 220 174 Z" fill="#7fb0ff"/>
+        <text x="220" y="196" fill="#cfe0ff" font-size="14" text-anchor="middle" font-family="Jua">지구</text>
+        <g id="moonTop"></g>
+      </svg>
+    </div>
+    <div class="panel">
+      <h2>지구에서 본 달</h2>
+      <svg viewBox="0 0 300 300" aria-label="지구에서 본 달 모양">
+        <circle cx="150" cy="150" r="110" fill="#2a2f4f"/>
+        <path id="lit" fill="var(--moon)"/>
+      </svg>
+      <div class="phase" id="phase"></div>
+      <div class="day" id="day"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="range" min="1" max="30" step="0.25" value="1" id="slider" aria-label="날짜">
+  </div>
+  <div class="controls">
+    <button class="btn" id="playBtn">▶ 재생</button>
+    <button class="btn alt" id="quizBtn">퀴즈 3문제</button>
+  </div>
+
+  <div class="quiz hidden" id="quiz">
+    <div class="day" id="qnum"></div>
+    <svg viewBox="0 0 300 300" style="width:180px;margin:6px auto"><circle cx="150" cy="150" r="110" fill="#2a2f4f"/><path id="qlit" fill="var(--moon)"/></svg>
+    <div class="qopts" id="qopts"></div>
+    <div class="qmsg" id="qmsg"></div>
+  </div>
+</div>
+
+<script>
+// ===== 위상 이름 (p = 달의 나이 / 29.5) =====
+const NAMED = [ ["삭", 0], ["초승달", 0.12], ["상현달", 0.25], ["보름달", 0.5], ["하현달", 0.75], ["그믐달", 0.88] ];
+
+// ===== 소리 (파일 없이 웹 오디오) =====
+let ctx = null, master = null, soundOn = true, bgmTimer = null, started = false;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function tone(f, start, dur, type = "sine", vol = 0.1) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(vol, c.currentTime + start + Math.min(0.05, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + start + dur);
+  o.connect(g); g.connect(master); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.02);
+}
+const sfx = {
+  twinkle() { tone(1568, 0, 0.25, "sine", 0.06); },
+  correct() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.35, "sine", 0.15)); },
+  wrong() { tone(220, 0, 0.3, "triangle", 0.12); tone(185, 0.18, 0.4, "triangle", 0.12); },
+};
+// 잔잔한 우주 배경음: 느린 아르페지오
+const ARP = [262, 392, 523, 659, 523, 392, 220, 330, 440, 523, 440, 330, 247, 370, 494, 587, 494, 370, 196, 294, 392, 494, 392, 294];
+function startBgm() { stopBgm(); let i = 0; bgmTimer = setInterval(() => { if (!soundOn) return; tone(ARP[i % ARP.length], 0, 1.2, "sine", 0.035); if (i % 6 === 0) tone(ARP[i % ARP.length] / 2, 0, 2.4, "sine", 0.04); i++; }, 420); }
+function stopBgm() { if (bgmTimer) clearInterval(bgmTimer); bgmTimer = null; }
+function wake() { if (!started) { started = true; audio(); } }   // 배경음 없이 효과음만
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); };
+
+// ===== 그리기 =====
+const $ = id => document.getElementById(id);
+const CX = 220, CY = 150, OR = 95;
+function moonPath(p, cx = 150, cy = 150, r = 110) {
+  const c = Math.cos(2 * Math.PI * p), rx = Math.abs(c) * r, waxing = p < 0.5;
+  const limb = waxing ? 1 : 0;
+  const term = c > 0 ? (waxing ? 0 : 1) : (waxing ? 1 : 0);
+  if (Math.abs(p) < 0.004 || Math.abs(p - 1) < 0.004) return "";
+  return `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${limb} ${cx} ${cy + r} A ${rx} ${r} 0 0 ${term} ${cx} ${cy - r} Z`;
+}
+function phaseName(p) {
+  let best = null, bd = 9;
+  for (const [n, v] of NAMED) { const d = Math.min(Math.abs(p - v), 1 - Math.abs(p - v)); if (d < bd) { bd = d; best = n; } }
+  if (bd <= 0.045) return best;
+  const order = NAMED.concat([["삭", 1]]);
+  for (let i = 0; i < order.length - 1; i++) if (p > order[i][1] && p < order[i + 1][1]) return `${order[i][0]} → ${order[i + 1][0]}`;
+  return best;
+}
+let lastName = "";
+function draw(day) {
+  const p = ((day - 1) / 29.5) % 1;
+  const th = Math.PI + p * 2 * Math.PI;              // 태양은 왼쪽, 위에서 볼 때 시계 반대 방향으로 공전
+  const mx = CX + OR * Math.cos(th), my = CY - OR * Math.sin(th);
+  $("moonTop").innerHTML =
+    `<circle cx="${mx}" cy="${my}" r="14" fill="#5a5f7d"/>` +
+    `<path d="M ${mx} ${my - 14} A 14 14 0 0 0 ${mx} ${my + 14} Z" fill="var(--moon)"/>` +
+    `<text x="${mx}" y="${my - 20}" fill="#ffe9a8" font-size="13" text-anchor="middle" font-family="Jua">달</text>`;
+  $("lit").setAttribute("d", moonPath(p));
+  const name = phaseName(p);
+  $("phase").textContent = name;
+  $("day").textContent = `음력 ${Math.round(day)}일 무렵`;
+  if (name !== lastName && !name.includes("→")) sfx.twinkle();
+  lastName = name;
+}
+const slider = $("slider");
+slider.oninput = () => { wake(); draw(+slider.value); };
+
+let playTimer = null;
+$("playBtn").onclick = () => {
+  wake();
+  if (playTimer) { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "▶ 재생"; return; }
+  $("playBtn").textContent = "⏸ 멈춤";
+  playTimer = setInterval(() => {
+    let v = +slider.value + 0.25; if (v > 30) v = 1; slider.value = v; draw(v);
+  }, 90);
+};
+
+// ===== 퀴즈 =====
+let qList = [], qi = 0, qRight = 0, qLock = false;
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+$("quizBtn").onclick = () => {
+  wake(); if (playTimer) $("playBtn").click();
+  qList = shuffle(NAMED.filter(n => n[0] !== "삭")).slice(0, 3); qi = 0; qRight = 0;
+  $("quiz").classList.remove("hidden"); ask(); $("quiz").scrollIntoView({ behavior: "smooth" });
+};
+function ask() {
+  qLock = false; const [name, p] = qList[qi];
+  $("qnum").textContent = `퀴즈 ${qi + 1} / 3 · 이 달의 이름은?`;
+  $("qlit").setAttribute("d", moonPath(p));
+  $("qmsg").textContent = "";
+  const others = shuffle(NAMED.map(n => n[0]).filter(n => n !== name && n !== "삭")).slice(0, 3);
+  const box = $("qopts"); box.innerHTML = "";
+  shuffle([name, ...others]).forEach(t => { const b = document.createElement("button"); b.className = "qopt"; b.textContent = t; b.onclick = () => answer(t); box.appendChild(b); });
+}
+function answer(t) {
+  if (qLock) return; qLock = true; const name = qList[qi][0];
+  if (t === name) { qRight++; sfx.correct(); $("qmsg").textContent = "정답! ✨"; }
+  else { sfx.wrong(); $("qmsg").textContent = `아쉬워요! 정답은 ${name}`; }
+  setTimeout(() => {
+    qi++; if (qi < 3) ask();
+    else { $("qopts").innerHTML = ""; $("qnum").textContent = "퀴즈 끝!"; $("qmsg").textContent = `3문제 중 ${qRight}문제 정답`; }
+  }, 1300);
+}
+draw(1);
+</script>
+</body>
+</html>

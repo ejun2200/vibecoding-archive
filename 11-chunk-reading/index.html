@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문제별 끊어 읽기 연습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#F6F4FB;--ink:#2F2A40;--sub:#6E6880;--line:#DDD6EE;--pu:#7B5CC4;--ppu:#EFE9FB;--g:#4E9A62;--r:#D9534F;--y:#F5C94A;--jua:'Jua',sans-serif;--pre:'Pretendard',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--pre);background:var(--bg);color:var(--ink);word-break:keep-all;font-size:18px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px 80px}
+h1{font-family:var(--jua);font-weight:400;font-size:clamp(30px,6vw,44px);color:var(--pu)}
+.lead{color:var(--sub);margin-top:4px}
+.nums{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.num{border:2px solid var(--line);background:#fff;border-radius:16px;padding:10px 14px;cursor:pointer;text-align:left;min-width:120px;color:var(--ink)}
+.num b{display:block;font:400 24px var(--jua);color:var(--pu)}
+.num span{font-size:15px;color:var(--sub);font-weight:700}
+.num.on{background:var(--pu);border-color:var(--pu)}
+.num.on b,.num.on span{color:#fff}
+.num.done::after{content:" ✅";font-size:14px}
+.box{background:#fff;border:2px solid var(--line);border-radius:22px;padding:22px;margin-top:20px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.head h2{font:400 28px var(--jua)}
+.steps{display:flex;gap:8px}
+.step{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font:700 16px var(--pre);cursor:pointer;color:var(--ink)}
+.step.on{background:var(--ppu);border-color:var(--pu);color:var(--pu)}
+.tip{background:var(--ppu);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:16px;color:#4c3d80}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font:700 16px var(--pre);cursor:pointer;color:var(--ink)}
+.btn.on{background:var(--pu);border-color:var(--pu);color:#fff}
+.sents{display:grid;gap:10px;margin-top:14px}
+.s{border:2px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;transition:border-color .15s}
+.s:hover{border-color:var(--pu)}
+.s .no{font:400 16px var(--jua);color:var(--pu);margin-right:6px}
+.s .en{font-size:var(--fs,20px);line-height:1.7}
+.s .en i{font-style:normal;color:var(--pu);font-weight:800;padding:0 4px}
+.s .ko{display:none;margin-top:6px;color:#4c3d80;background:var(--ppu);border-radius:10px;padding:8px 10px;font-size:16px}
+.s.open .ko,.showko .s .ko{display:block}
+.s.key{background:#FFF8DD;border-color:var(--y)}
+.s .say{float:right;border:0;background:none;font-size:20px;cursor:pointer}
+.qtext{font-weight:800;font-size:20px;margin-top:14px}
+.passage{margin-top:12px;line-height:1.8;font-size:18px;color:#3b3550}
+.passage .blank{display:inline-block;min-width:120px;border-bottom:2px solid var(--ink);text-align:center;color:var(--pu);font-weight:800}
+.ch{display:grid;gap:8px;margin-top:14px}
+.c{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;text-align:left;font:600 17px var(--pre);cursor:pointer;color:var(--ink)}
+.c.ok{background:#E3F4E7;border-color:var(--g)}
+.c.no{background:#FBE7E6;border-color:var(--r);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.exp{display:none;margin-top:14px;background:#F3FAF5;border:2px solid #CDE7D5;border-radius:14px;padding:14px;font-size:16px;line-height:1.7}
+.exp.on{display:block}
+.hide{display:none}
+.note{margin-top:30px;color:var(--sub);font-size:14px;text-align:center}
+.snd{position:fixed;right:14px;bottom:14px;border:0;background:#fff;border-radius:999px;padding:8px 14px;font:700 15px var(--pre);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✂️ 문제별 끊어 읽기 연습</h1>
+  <p class="lead">수업 자료실 · 번호를 고르고 ① 끊어 읽기 → ② 문제 풀기 순서로 연습해요</p>
+  <div class="nums" id="nums"></div>
+  <div class="box">
+    <div class="head"><h2 id="title"></h2><div class="steps"><button class="step on" data-s="read">① 끊어 읽기</button><button class="step" data-s="solve">② 문제 풀기</button></div></div>
+    <div id="read">
+      <div class="tip" id="tip"></div>
+      <div class="ctrl"><button class="btn" id="slash">/ 끊어 보기</button><button class="btn" id="allko">해석 모두 보기</button><button class="btn" id="readall">🔊 전체 듣기</button><button class="btn" id="fsUp">글자 +</button><button class="btn" id="fsDn">글자 −</button></div>
+      <div class="sents" id="sents"></div>
+    </div>
+    <div id="solve" class="hide">
+      <div class="qtext" id="qtext"></div>
+      <div class="passage" id="passage"></div>
+      <div class="ch" id="choices"></div>
+      <div class="exp" id="exp"></div>
+    </div>
+  </div>
+  <p class="note">지문은 수업용으로 새로 쓴 연습 지문이에요(실제 모의고사 지문 아님). 푼 기록은 이 기기에만 저장돼요.</p>
+</div>
+<button class="snd" id="snd" type="button">🔊 소리 켜짐</button>
+<script>
+const SETS = [
+ {no:18, type:'글의 목적', tip:'편지글은 처음 인사보다 <b>중간의 "I am writing to ~", "I would like to ~"</b> 부분에 목적이 있어요.',
+  q:'다음 글의 목적으로 가장 적절한 것은?',
+  s:[['Dear Ms. Carter,','카터 선생님께,'],
+     ['I am a member of / the school photography club / at Greenhill High School.','저는 그린힐 고등학교 사진 동아리 회원입니다.'],
+     ['Every year, / we hold a small exhibition / in the school hall / to share our work.','매년 저희는 작품을 나누기 위해 학교 강당에서 작은 전시회를 엽니다.'],
+     ['This year, / however, / the hall is under repair / until the end of May.','하지만 올해는 강당이 5월 말까지 수리 중입니다.'],
+     ['I am writing to ask / whether we could use the community center\'s gallery / for one week in June.','6월에 일주일 동안 주민센터 전시실을 사용할 수 있는지 여쭙고자 편지를 씁니다.'],
+     ['We will take full responsibility / for setting up and cleaning the space.','공간 설치와 청소는 저희가 모두 책임지겠습니다.'],
+     ['Sincerely, / Daniel Lee','다니엘 리 드림']],
+  key:[4], ans:2,
+  c:['동아리 회원 모집을 홍보하려고','전시회 장소 사용을 요청하려고','강당 수리 일정을 문의하려고','사진 촬영 수업을 신청하려고','전시회 초대장을 보내려고'],
+  exp:'5번째 문장 "I am writing to ask whether we could use ~ gallery"가 목적이에요. 강당 수리는 이유일 뿐이에요.'},
+ {no:20, type:'필자의 주장', tip:'<b>should, must, need to, It is important</b> 같은 표현이 나오는 문장을 찾아요. 주로 글 뒷부분에 있어요.',
+  q:'다음 글에서 필자가 주장하는 바로 가장 적절한 것은?',
+  s:[['Many students believe / that studying longer / always leads to better results.','많은 학생들은 더 오래 공부하면 항상 더 좋은 결과가 나온다고 믿는다.'],
+     ['They stay up late / and cut their sleep / before important exams.','그들은 중요한 시험 전에 늦게까지 깨어 있고 잠을 줄인다.'],
+     ['However, / the brain organizes new information / while we sleep.','그러나 뇌는 우리가 자는 동안 새로운 정보를 정리한다.'],
+     ['Without enough rest, / what we studied / may not be stored properly.','충분히 쉬지 않으면 공부한 것이 제대로 저장되지 않을 수 있다.'],
+     ['Therefore, / students should protect their sleep / as carefully as their study time.','그러므로 학생들은 공부 시간만큼 수면을 소중히 지켜야 한다.']],
+  key:[4], ans:3,
+  c:['시험 전에는 공부 시간을 늘려야 한다.','공부 계획은 친구와 함께 세워야 한다.','공부 시간만큼 수면 시간을 지켜야 한다.','새로운 정보는 반복해서 외워야 한다.','시험 성적보다 과정을 중시해야 한다.'],
+  exp:'마지막 문장 "students should protect their sleep"에 주장이 있어요. Therefore 뒤를 놓치지 마세요.'},
+ {no:23, type:'글의 주제', tip:'처음에 일반적인 생각을 말하고 <b>However</b> 뒤에서 뒤집는 구조가 많아요. 반복되는 핵심어를 모아 보세요.',
+  q:'다음 글의 주제로 가장 적절한 것은?',
+  s:[['People often think of mistakes / as something to avoid.','사람들은 흔히 실수를 피해야 할 것으로 생각한다.'],
+     ['However, / in science, / mistakes can open the door / to new discoveries.','그러나 과학에서 실수는 새로운 발견의 문을 열 수 있다.'],
+     ['When an experiment fails, / scientists are forced / to question their assumptions.','실험이 실패하면 과학자들은 자신의 가정을 의심할 수밖에 없다.'],
+     ['This questioning / sometimes reveals / a pattern that nobody expected.','이런 의심은 때때로 아무도 예상하지 못한 패턴을 드러낸다.'],
+     ['In this way, / errors become / an essential part of scientific progress.','이런 식으로 오류는 과학 발전의 필수적인 부분이 된다.']],
+  key:[1,4], ans:4,
+  c:['ways to design safe experiments','reasons scientists repeat old studies','the history of famous inventions','the positive role of mistakes in science','the difficulty of avoiding errors in daily life'],
+  exp:'However 뒤 "mistakes can open the door to new discoveries"와 마지막 문장 "errors become an essential part of scientific progress"가 주제를 말해요.'},
+ {no:24, type:'글의 제목', tip:'제목은 주제를 <b>짧고 비유적으로</b> 바꾼 것이에요. 먼저 주제를 한 줄로 정리한 뒤 고르세요.',
+  q:'다음 글의 제목으로 가장 적절한 것은?',
+  s:[['A city park is more than / a place with trees and benches.','도시 공원은 나무와 벤치가 있는 곳 그 이상이다.'],
+     ['It lowers the temperature / on hot summer days / and cleans the air.','공원은 더운 여름날 기온을 낮추고 공기를 맑게 한다.'],
+     ['It also gives neighbors / a reason to meet / and talk to one another.','또한 이웃들에게 만나서 서로 이야기할 이유를 준다.'],
+     ['Studies show / that people living near parks / report less stress.','연구에 따르면 공원 근처에 사는 사람들은 스트레스를 덜 느낀다.'],
+     ['A small green space, / in other words, / can make a whole city healthier.','다시 말해 작은 녹지 하나가 도시 전체를 더 건강하게 만들 수 있다.']],
+  key:[4], ans:1,
+  c:['Small Parks, Big Benefits for Cities','How to Build a Park in Ten Days','Why Trees Grow Better in the Country','The Hidden Costs of City Parks','Benches: The Most Useful Design in History'],
+  exp:'환경(기온·공기), 이웃 관계, 스트레스까지 공원의 여러 이로움을 말하고, 마지막 문장에서 "작은 녹지가 도시를 건강하게"라고 정리해요.'},
+ {no:31, type:'빈칸 추론', tip:'빈칸 문장과 <b>같은 말을 반복하는 문장</b>을 찾아요. 빈칸 앞뒤의 예시가 정답의 힌트예요.',
+  q:'다음 빈칸에 들어갈 말로 가장 적절한 것은?',
+  s:[['Good listeners do more / than stay quiet / while others speak.','잘 듣는 사람은 다른 사람이 말할 때 조용히 있는 것 이상을 한다.'],
+     ['They nod, / ask short questions, / and repeat key words / to show they are following.','그들은 고개를 끄덕이고, 짧게 묻고, 핵심 단어를 되풀이해 따라가고 있음을 보여 준다.'],
+     ['These small actions / tell the speaker / that their words matter.','이런 작은 행동은 말하는 사람에게 그의 말이 중요하다고 알려 준다.'],
+     ['As a result, / the speaker feels safe / to share more honest thoughts.','그 결과 말하는 사람은 더 솔직한 생각을 나눠도 안전하다고 느낀다.'],
+     ['In short, / listening is not a passive act / but an active way of ________.','요컨대 듣기는 수동적인 행동이 아니라 ________의 능동적인 방법이다.']],
+  key:[2,3], ans:5, blank:4,
+  c:['avoiding difficult conversations','winning an argument','saving time in meetings','correcting other people\'s mistakes','showing respect for the speaker'],
+  exp:'"their words matter(그들의 말이 중요하다)", "feels safe to share" → 듣기는 말하는 사람을 존중한다는 것을 보여 주는 방법이에요.'}
+];
+const LS = 'chunkPractice.done';
+let done = {}; try { done = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+let cur = 0, slash = false, allKo = false, fs = 20, sound = true, ac;
+const $ = s => document.querySelector(s);
+function tone(f, d = .12, v = .08){ if (!sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const plain = t => t.replace(/ \/ /g, ' ');
+function speak(text){ if (!('speechSynthesis' in window)) return alert('이 브라우저는 읽어 주기를 지원하지 않아요.'); speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .88; speechSynthesis.speak(u); }
+function nums(){
+  $('#nums').innerHTML = SETS.map((x, i) => `<button class="num ${i === cur ? 'on' : ''} ${done[x.no] ? 'done' : ''}" data-i="${i}"><b>${x.no}번</b><span>${x.type}</span></button>`).join('');
+  $('#nums').querySelectorAll('.num').forEach(b => b.onclick = () => { cur = +b.dataset.i; tone(560); nums(); load(); });
+}
+function sents(){
+  const x = SETS[cur];
+  $('#sents').innerHTML = x.s.map(([en, ko], i) => `<div class="s" data-i="${i}" style="--fs:${fs}px"><button class="say" data-i="${i}" title="듣기">🔊</button><span class="no">${i + 1}</span>
+    <span class="en">${slash ? en.replace(/ \/ /g, ' <i>/</i> ') : plain(en)}</span><div class="ko">${ko}</div></div>`).join('');
+  $('#sents').classList.toggle('showko', allKo);
+  $('#sents').querySelectorAll('.s').forEach(el => el.onclick = e => { if (e.target.classList.contains('say')) return; el.classList.toggle('open'); tone(640, .06); });
+  $('#sents').querySelectorAll('.say').forEach(b => b.onclick = () => speak(plain(x.s[+b.dataset.i][0])));
+}
+function load(){
+  const x = SETS[cur];
+  $('#title').textContent = `${x.no}번 · ${x.type}`; $('#tip').innerHTML = '💡 ' + x.tip;
+  sents(); step('read');
+  $('#qtext').textContent = `${x.no}. ${x.q}`;
+  $('#passage').innerHTML = x.s.map(([en], i) => i === x.blank ? plain(en).replace('________', '<span class="blank">?</span>') : plain(en)).join(' ');
+  $('#choices').innerHTML = x.c.map((c, i) => `<button class="c" data-i="${i + 1}">${'①②③④⑤'[i]} ${c}</button>`).join('');
+  $('#exp').classList.remove('on');
+  $('#choices').querySelectorAll('.c').forEach(b => b.onclick = () => {
+    const ok = +b.dataset.i === x.ans; b.classList.add(ok ? 'ok' : 'no');
+    if (ok) {
+      $('#choices').querySelectorAll('.c').forEach(c => c.disabled = true);
+      $('#exp').innerHTML = `<b>정답 ${'①②③④⑤'[x.ans - 1]}</b><br>${x.exp}<br><button class="btn" id="seeKey" style="margin-top:10px">근거 문장 보기</button>`;
+      $('#exp').classList.add('on'); done[x.no] = true; try { localStorage.setItem(LS, JSON.stringify(done)); } catch (e) {}
+      [784, 988, 1175].forEach((f, i) => setTimeout(() => tone(f, .15), i * 100)); nums();
+      $('#seeKey').onclick = () => { step('read'); x.key.forEach(k => $(`.s[data-i="${k}"]`).classList.add('key', 'open')); };
+    } else { tone(220, .25); }
+  });
+}
+function step(s){
+  document.querySelectorAll('.step').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  $('#read').classList.toggle('hide', s !== 'read'); $('#solve').classList.toggle('hide', s !== 'solve');
+}
+document.querySelectorAll('.step').forEach(b => b.onclick = () => { step(b.dataset.s); tone(600); });
+$('#slash').onclick = () => { slash = !slash; $('#slash').classList.toggle('on', slash); sents(); tone(700); };
+$('#allko').onclick = () => { allKo = !allKo; $('#allko').classList.toggle('on', allKo); $('#allko').textContent = allKo ? '해석 숨기기' : '해석 모두 보기'; sents(); };
+$('#readall').onclick = () => speak(SETS[cur].s.map(([en]) => plain(en)).join(' '));
+$('#fsUp').onclick = () => { fs = Math.min(30, fs + 2); sents(); };
+$('#fsDn').onclick = () => { fs = Math.max(16, fs - 2); sents(); };
+$('#snd').onclick = () => { sound = !sound; $('#snd').textContent = sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
+nums(); load();
+</script>
+</body>
+</html>

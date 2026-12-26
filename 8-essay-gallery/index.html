@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 에세이 갤러리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#FBF8F1;--ink:#3A3530;--sub:#7A7166;--line:#E8DFCF;--accent:#C9784F;--jua:'Jua',sans-serif;--pre:'Pretendard',system-ui,sans-serif;--ser:'Gowun Batang',serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--pre);background:var(--bg);color:var(--ink);word-break:keep-all;font-size:18px}
+.wrap{max-width:1100px;margin:0 auto;padding:36px 20px 80px}
+h1{font-family:var(--jua);font-weight:400;font-size:clamp(32px,6vw,50px);color:#5B3B2A}
+.lead{color:var(--sub);margin-top:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;align-items:center}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:700 16px var(--pre);cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar .sp{flex:1}
+.pick{background:#5B3B2A;color:#fff;border-color:#5B3B2A}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:22px}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:transform .15s,box-shadow .15s;position:relative;min-height:210px}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(91,59,42,.12)}
+.card .tag{align-self:flex-start;font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--t);color:#fff}
+.card h3{font-family:var(--ser);font-size:23px;line-height:1.35}
+.card p{font-family:var(--ser);color:var(--sub);font-size:16px;line-height:1.6;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{display:flex;justify-content:space-between;font-size:15px;color:var(--sub)}
+.card .heart{color:#D9534F;font-weight:800}
+.card.glow{animation:glow 1.4s ease 2}
+@keyframes glow{50%{box-shadow:0 0 0 6px rgba(201,120,79,.45)}}
+.modal{position:fixed;inset:0;background:rgba(40,30,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.on{display:flex}
+.paper{background:#FFFDF8;max-width:680px;width:100%;max-height:90vh;overflow:auto;border-radius:20px;padding:34px 34px 26px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.paper .tag{display:inline-block;font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--t);color:#fff}
+.paper h2{font-family:var(--ser);font-size:30px;margin:12px 0 4px}
+.paper .by{color:var(--sub)}
+.paper .body{font-family:var(--ser);font-size:var(--fs,20px);line-height:1.85;margin-top:18px;white-space:pre-wrap}
+.paper .ko{margin-top:16px;padding:14px;border-radius:12px;background:#F5EFE4;color:#5d5348;font-size:16px;line-height:1.7;display:none}
+.paper .ko.on{display:block}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tools button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font:700 16px var(--pre);cursor:pointer;color:var(--ink)}
+.tools .like.on{background:#FDECEC;border-color:#D9534F;color:#C9302C}
+.tools .close{margin-left:auto;background:#5B3B2A;color:#fff;border-color:#5B3B2A}
+.note{margin-top:40px;color:var(--sub);font-size:15px;text-align:center}
+.snd{position:fixed;right:14px;bottom:14px;border:0;background:#fff;border-radius:999px;padding:8px 14px;font:700 15px var(--pre);box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+@media (max-width:520px){.paper{padding:24px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>우리 반 에세이 갤러리</h1>
+  <p class="lead">고1 영어 · "My Favorite Place" 짧은 에세이 전시회 (가상 작품)</p>
+  <div class="bar" id="bar"></div>
+  <div class="grid" id="grid"></div>
+  <p class="note">작품은 모두 가상 예시예요. 실명 대신 닉네임으로 전시해요. 공감(♥)은 이 기기에만 저장돼요.</p>
+</div>
+<div class="modal" id="modal"><div class="paper" id="paper"></div></div>
+<button class="snd" id="snd" type="button">🔊 소리 켜짐</button>
+<script>
+const ESSAYS = [
+  {id:'e1', nick:'노을빛', theme:'자연', color:'#C9784F', title:'The Bench by the River',
+   text:'Every evening I sit on an old bench by the river near my home. The water moves slowly, and the sky turns orange and pink. I do not need my phone there. I just watch the light on the water and think about my day. That bench is where I become calm again.',
+   ko:'매일 저녁 집 근처 강가의 낡은 벤치에 앉는다. 물은 천천히 흐르고 하늘은 주황빛과 분홍빛으로 변한다. 그곳에서는 휴대폰이 필요 없다. 물 위의 빛을 보며 하루를 돌아본다. 그 벤치는 내가 다시 차분해지는 곳이다.'},
+  {id:'e2', nick:'책벌레', theme:'학교', color:'#6B8F5E', title:'The Quiet Corner of the Library',
+   text:'In our school library there is a small corner with a big window. Sunlight falls on the desk in the afternoon. When I read there, the noise of the hallway disappears. I have met many characters in that corner, and each one taught me something new about people.',
+   ko:'학교 도서관에는 큰 창이 있는 작은 구석 자리가 있다. 오후가 되면 책상 위로 햇빛이 내려앉는다. 그곳에서 책을 읽으면 복도의 소음이 사라진다. 그 구석에서 많은 인물을 만났고, 그들은 사람에 대해 새로운 것을 가르쳐 주었다.'},
+  {id:'e3', nick:'바람소리', theme:'자연', color:'#4F86B8', title:'The Top of the Hill',
+   text:'Behind my apartment there is a small hill. It takes only fifteen minutes to climb, but the view is wide. From the top, the city looks like a toy town. When I feel worried, I walk up the hill. The wind is cool, and my problems look smaller, just like the buildings below.',
+   ko:'우리 아파트 뒤에는 작은 언덕이 있다. 오르는 데 15분밖에 안 걸리지만 전망은 넓다. 꼭대기에서 보면 도시가 장난감 마을 같다. 걱정이 있을 때 나는 언덕을 오른다. 바람은 시원하고, 내 고민도 아래 건물들처럼 작아 보인다.'},
+  {id:'e4', nick:'밥심', theme:'가족', color:'#D4A63A', title:'My Grandmother\'s Kitchen',
+   text:'My favorite place is my grandmother\'s kitchen. It always smells of soup and roasted sesame. She hums old songs while she cooks, and she never measures anything. When I help her, she tells me stories about her childhood. In that kitchen, food and memories are made together.',
+   ko:'내가 가장 좋아하는 곳은 할머니의 부엌이다. 그곳에서는 늘 국 냄새와 볶은 참깨 냄새가 난다. 할머니는 요리하며 옛 노래를 흥얼거리고, 무엇도 계량하지 않으신다. 내가 도우면 어린 시절 이야기를 들려주신다. 그 부엌에서는 음식과 추억이 함께 만들어진다.'},
+  {id:'e5', nick:'드리블', theme:'학교', color:'#8C6BC2', title:'The Basketball Court After School',
+   text:'After school, the basketball court is full of noise and laughter. I am not the best player, but I love the sound of the ball and the feeling of teamwork. When we lose, we learn. When we win, we share the joy. The court taught me that trying together is more important than winning alone.',
+   ko:'방과 후 농구장은 소리와 웃음으로 가득하다. 나는 최고의 선수는 아니지만 공 소리와 팀워크의 느낌을 좋아한다. 지면 배우고, 이기면 기쁨을 나눈다. 농구장은 혼자 이기는 것보다 함께 노력하는 것이 더 중요하다는 걸 가르쳐 주었다.'},
+  {id:'e6', nick:'별헤는밤', theme:'가족', color:'#3E5C8A', title:'The Rooftop at Night',
+   text:'On summer nights, my family goes up to the rooftop of our building. We bring a mat, some fruit, and a small speaker. We look for stars, although we can see only a few in the city. Still, those quiet hours with my family shine brighter than any star.',
+   ko:'여름밤이면 우리 가족은 건물 옥상에 올라간다. 돗자리와 과일, 작은 스피커를 챙긴다. 도시라 별은 몇 개밖에 안 보이지만 별을 찾아본다. 그래도 가족과 보내는 그 조용한 시간은 어떤 별보다 밝게 빛난다.'}
+];
+const THEMES = ['전체', ...new Set(ESSAYS.map(e => e.theme))];
+const LS = 'essayGallery.likes';
+let likes = {}; try { likes = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+const saveLikes = () => { try { localStorage.setItem(LS, JSON.stringify(likes)); } catch (e) {} };
+let theme = '전체', fs = 20, sound = true, ac;
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function beep(f = 660, d = .12, type = 'sine', v = .08){
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+function bar(){
+  $('#bar').innerHTML = THEMES.map(t => `<button class="chip ${t === theme ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')
+    + '<span class="sp"></span><button class="chip pick" id="pick">🎲 오늘의 작품</button>';
+  $('#bar').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { theme = b.dataset.t; beep(520); render(); bar(); });
+  $('#pick').onclick = () => {
+    const list = ESSAYS.filter(e => theme === '전체' || e.theme === theme);
+    const e = list[Math.floor(Math.random() * list.length)];
+    beep(700); setTimeout(() => beep(880), 120);
+    const el = document.querySelector(`[data-id="${e.id}"]`); el.scrollIntoView({behavior:'smooth', block:'center'});
+    el.classList.remove('glow'); void el.offsetWidth; el.classList.add('glow');
+  };
+}
+function render(){
+  $('#grid').innerHTML = ESSAYS.filter(e => theme === '전체' || e.theme === theme).map(e => `
+    <article class="card" data-id="${e.id}" style="--t:${e.color}">
+      <span class="tag">${e.theme}</span><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p>
+      <div class="meta"><span>by ${esc(e.nick)}</span><span class="heart">${likes[e.id] ? '♥' : '♡'}</span></div>
+    </article>`).join('');
+  $('#grid').querySelectorAll('.card').forEach(c => c.onclick = () => open(c.dataset.id));
+}
+function open(id){
+  const e = ESSAYS.find(x => x.id === id); beep(600);
+  $('#paper').style.setProperty('--t', e.color);
+  $('#paper').innerHTML = `<span class="tag">${e.theme}</span><h2>${esc(e.title)}</h2><div class="by">by ${esc(e.nick)}</div>
+    <div class="body" style="--fs:${fs}px">${esc(e.text)}</div><div class="ko" id="ko">${esc(e.ko)}</div>
+    <div class="tools"><button class="like ${likes[id] ? 'on' : ''}" id="like">${likes[id] ? '♥ 공감했어요' : '♡ 공감'}</button>
+    <button id="tts">🔊 읽어 주기</button><button id="kob">해석 보기</button><button id="big">글자 +</button><button id="small">글자 −</button>
+    <button class="close" id="close">닫기</button></div>`;
+  $('#modal').classList.add('on');
+  $('#like').onclick = () => { likes[id] = !likes[id]; saveLikes(); if (likes[id]) { beep(880); setTimeout(() => beep(1180), 110); } open(id); render(); };
+  $('#kob').onclick = () => { const k = $('#ko'); k.classList.toggle('on'); $('#kob').textContent = k.classList.contains('on') ? '해석 숨기기' : '해석 보기'; };
+  $('#big').onclick = () => { fs = Math.min(30, fs + 2); $('.body').style.setProperty('--fs', fs + 'px'); };
+  $('#small').onclick = () => { fs = Math.max(16, fs - 2); $('.body').style.setProperty('--fs', fs + 'px'); };
+  $('#tts').onclick = () => { if (!('speechSynthesis' in window)) return alert('이 브라우저는 읽어 주기를 지원하지 않아요.');
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(e.text); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); };
+  $('#close').onclick = close;
+}
+function close(){ $('#modal').classList.remove('on'); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+$('#modal').onclick = ev => { if (ev.target.id === 'modal') close(); };
+addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+$('#snd').onclick = () => { sound = !sound; $('#snd').textContent = sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
+bar(); render();
+</script>
+</body>
+</html>

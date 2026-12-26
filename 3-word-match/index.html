@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Match: 환경 단원 어휘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #eef8e8; --ink: #2c4a2e; --green: #5aa864; --leaf: #8fcf7e; --mint: #d9f0d1; --gold: #f2b134; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px; display: flex; justify-content: center;
+    font-family: "Gowun Dodum", "Malgun Gothic", sans-serif; color: var(--ink);
+    background: radial-gradient(circle at 10% 0%, #fff7d6 0, transparent 35%), radial-gradient(circle at 100% 100%, #cfeec6 0, transparent 45%), var(--bg);
+  }
+  .wrap { width: 100%; max-width: 640px; text-align: center; position: relative; }
+  .sound { position: absolute; top: 6px; right: 0; border: 0; border-radius: 999px; padding: 8px 14px; background: #fff; font-family: "Jua", sans-serif; font-size: 15px; cursor: pointer; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 34px; margin: 48px 0 4px; }
+  h1 span { font-family: "Fredoka", sans-serif; }
+  .sub { margin: 0 0 14px; font-size: 18px; }
+  .stats { display: flex; justify-content: center; gap: 22px; font-family: "Jua", sans-serif; font-size: 20px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .card { aspect-ratio: 3 / 4; perspective: 700px; cursor: pointer; border: 0; background: none; padding: 0; }
+  .inner { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .card.flip .inner, .card.done .inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; padding: 6px; }
+  .back { background: var(--green); color: #fff; font-family: "Jua", sans-serif; font-size: 34px; box-shadow: 0 5px 0 #3f7f48;
+          background-image: radial-gradient(rgba(255,255,255,.18) 2px, transparent 2px); background-size: 14px 14px; }
+  .front { background: #fff; transform: rotateY(180deg); box-shadow: 0 5px 0 #c7dcc0; font-size: 21px; word-break: keep-all; }
+  .front.en { font-family: "Fredoka", sans-serif; font-weight: 600; color: #2a6fb0; font-size: 22px; }
+  .front.ko { font-family: "Jua", sans-serif; }
+  .card.done .front { background: var(--mint); box-shadow: 0 5px 0 var(--leaf); }
+  .card.done .inner { animation: bounce .5s; }
+  @keyframes bounce { 50% { transform: rotateY(180deg) scale(1.08); } }
+  .msg { min-height: 40px; margin: 16px 0 6px; font-family: "Jua", sans-serif; font-size: 26px; color: var(--green); }
+  .btn { font-family: "Jua", sans-serif; font-size: 22px; border: 0; border-radius: 16px; padding: 14px 34px; background: var(--gold); color: #fff; cursor: pointer; box-shadow: 0 5px 0 #c98d1c; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #c98d1c; }
+  .hidden { display: none !important; }
+  .startbox { background: #fff; border-radius: 22px; padding: 22px 18px; box-shadow: 0 8px 24px rgba(60,110,60,.12); margin-top: 6px; }
+  .startbox p { font-size: 18px; margin: 0 0 12px; }
+  .who { display: flex; gap: 8px; justify-content: center; margin: 0 0 6px; flex-wrap: wrap; }
+  .who input { font-family: "Jua", sans-serif; font-size: 20px; padding: 12px 14px; border: 2px solid var(--mint); border-radius: 14px; width: 150px; text-align: center; color: var(--ink); background: #fbfff8; }
+  .who input:focus { outline: none; border-color: var(--green); }
+  .warn { min-height: 26px; font-family: "Jua", sans-serif; color: #d9534f; font-size: 18px; }
+  .btn.green { background: var(--green); box-shadow: 0 5px 0 #3f7f48; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .me { font-family: "Jua", sans-serif; font-size: 16px; opacity: .7; margin-left: 6px; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  /* 교사용 탭 */
+  .tlink { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); border: 0; background: transparent; color: #b9a78a; font-size: 13px; cursor: pointer; opacity: .7; font-family: "Gowun Dodum", sans-serif; }
+  .tlink:hover { opacity: 1; text-decoration: underline; }
+  .tmodal { position: fixed; inset: 0; background: rgba(20,20,20,.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .tbox { background: #fff; color: #222; border-radius: 18px; padding: 20px; width: 100%; max-width: 760px; max-height: 85vh; overflow: auto; text-align: left; font-family: "Gowun Dodum", sans-serif; }
+  .tbox h2 { font-family: "Jua", sans-serif; font-weight: 400; margin: 0 0 10px; font-size: 24px; }
+  .tbox input { font-size: 18px; padding: 10px 12px; border: 2px solid #ccc; border-radius: 10px; width: 150px; }
+  .tbox button { font-family: "Jua", sans-serif; font-size: 16px; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: #2c4a2e; color: #fff; margin: 4px 4px 0 0; }
+  .tbox button.ghost { background: #eee; color: #333; }
+  .tbox table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+  .tbox th, .tbox td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: center; }
+  .tbox th { background: #f6f0e2; font-family: "Jua", sans-serif; font-weight: 400; }
+  .tsum { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .tsum span { background: #f6f0e2; border-radius: 999px; padding: 6px 12px; font-family: "Jua", sans-serif; }
+  .tnote { font-size: 13px; color: #888; margin-top: 10px; }
+  .terr { color: #d33; min-height: 20px; font-size: 14px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="sound" id="soundBtn">🔊 소리 켜짐</button>
+  <h1><span>Word Match</span> 🌿</h1>
+  <p class="sub">환경 단원 어휘 · 영어 단어와 뜻의 짝을 찾아요</p>
+  <div class="startbox" id="startBox">
+    <p>카드를 두 장씩 뒤집어 짝을 찾아요.<br>적은 횟수로 다 찾으면 성공!</p>
+    <div class="who"><input id="sid" placeholder="모둠 번호" inputmode="numeric" autocomplete="off"><input id="sname" placeholder="닉네임" autocomplete="off"></div>
+    <div class="warn" id="whoWarn"></div>
+    <button class="btn" id="startBtn">시작하기</button>
+  </div>
+  <div id="board" class="hidden">
+    <div class="stats"><span id="tries">시도 0번</span><span id="pairs">찾은 짝 0 / 6</span><span class="me" id="me"></span></div>
+    <div class="grid" id="grid"></div>
+    <div class="msg" id="msg"></div>
+    <div class="warn" id="submitMsg" style="color:var(--green)"></div>
+    <button class="btn green hidden" id="submitBtn">제출하기</button>
+    <button class="btn hidden" id="againBtn">다시 하기</button>
+  </div>
+</div>
+
+<button class="tlink" id="tLink">교사용</button>
+<div class="tmodal hidden" id="tModal"><div class="tbox" id="tBox"></div></div>
+
+<script>
+// ===== 단어 (선생님 교과에 맞게 바꾸세요) =====
+const WORDS = [
+  ["pollution", "오염"], ["recycle", "재활용하다"], ["climate", "기후"],
+  ["resource", "자원"], ["reduce", "줄이다"], ["species", "종"],
+];
+
+// ===== 소리 (파일 없이 웹 오디오) =====
+let ctx = null, master = null, soundOn = true, bgmTimer = null;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function tone(f, start, dur, type = "square", vol = 0.12) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, c.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + start + dur);
+  o.connect(g); g.connect(master); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.02);
+}
+const sfx = {
+  flip() { tone(700, 0, 0.05, "triangle", 0.08); },
+  match() { tone(1319, 0, 0.12, "sine", 0.2); tone(1760, 0.09, 0.25, "sine", 0.18); },
+  miss() { tone(330, 0, 0.12, "triangle", 0.1); tone(262, 0.1, 0.18, "triangle", 0.1); },
+  win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.22, "triangle", 0.18)); },
+};
+// 경쾌한 배경음
+const BASS = [262, 0, 196, 0, 220, 0, 175, 0];
+const LEAD = [523, 659, 784, 659, 587, 659, 523, 0, 440, 523, 659, 523, 494, 523, 587, 0];
+function startBgm() { stopBgm(); let i = 0; bgmTimer = setInterval(() => { if (!soundOn) return; const b = BASS[i % 8]; if (b) tone(b, 0, 0.25, "triangle", 0.07); const l = LEAD[i % 16]; if (l) tone(l, 0, 0.12, "square", 0.025); i++; }, 210); }
+function stopBgm() { if (bgmTimer) clearInterval(bgmTimer); bgmTimer = null; }
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); else speechSynthesis.cancel(); };
+function speak(word) {
+  if (!soundOn || !("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(word); u.lang = "en-US"; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+// ===== 교사용 탭 (이 기기에 저장된 제출 결과를 비밀번호로 확인) =====
+const Teacher = (() => {
+  const PASS = "1234"; let cfg;
+  const load = () => { try { return JSON.parse(localStorage.getItem(cfg.key)) || []; } catch (e) { return []; } };
+  const store = l => { try { localStorage.setItem(cfg.key, JSON.stringify(l)); return true; } catch (e) { return false; } };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const cols = () => ["모둠", "닉네임", ...cfg.columns, "제출 시각"];
+  const cell = (r, c) => c === "제출 시각" ? when(r.time) : (r[c] ?? "");
+  const box = () => document.getElementById("tBox"), $t = id => document.getElementById(id);
+  function close() { $t("tModal").classList.add("hidden"); }
+  function lock() {
+    box().innerHTML = `<h2>교사용</h2><p>비밀번호를 입력하세요.</p><input id="tPw" type="password" inputmode="numeric" autocomplete="off"> <button id="tGo">열기</button><button class="ghost" id="tX">닫기</button><div class="terr" id="tErr"></div>`;
+    const pw = $t("tPw"); pw.focus();
+    const go = () => pw.value === PASS ? table() : ($t("tErr").textContent = "비밀번호가 달라요.");
+    $t("tGo").onclick = go; pw.onkeydown = e => { if (e.key === "Enter") go(); }; $t("tX").onclick = close;
+  }
+  function table() {
+    const list = load().sort((a, b) => String(a.모둠).localeCompare(String(b.모둠), "ko", { numeric: true }) || a.time - b.time);
+    const people = new Set(list.map(r => r.모둠 + "/" + r.닉네임)).size, sums = cfg.summary ? cfg.summary(list) : [];
+    box().innerHTML = `<h2>제출 결과</h2>
+      <div class="tsum"><span>제출 ${list.length}건</span><span>학생 ${people}명</span>${sums.map(s => `<span>${esc(s)}</span>`).join("")}</div>
+      <button id="tCsv">CSV 내려받기</button><button class="ghost" id="tDel">기록 모두 지우기</button><button class="ghost" id="tX">닫기</button>
+      ${list.length ? `<table><tr>${cols().map(c => `<th>${c}</th>`).join("")}</tr>${list.map(r => `<tr>${cols().map(c => `<td>${esc(cell(r, c))}</td>`).join("")}</tr>`).join("")}</table>` : `<p>아직 제출한 학생이 없어요.</p>`}
+      <p class="tnote">이 기기(브라우저)에서 제출한 결과만 모여요. 학생들이 각자 기기로 하면 결과가 각 기기에 따로 저장됩니다.</p>`;
+    $t("tX").onclick = close;
+    $t("tCsv").onclick = () => {
+      const q = v => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = [cols().map(q).join(",")].concat(list.map(r => cols().map(c => q(c === "제출 시각" ? new Date(r.time).toLocaleString("ko-KR") : cell(r, c))).join(",")));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
+      a.download = `${cfg.name}_결과.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    let armed = false;
+    $t("tDel").onclick = () => { if (!armed) { armed = true; $t("tDel").textContent = "정말 지울까요? 한 번 더 누르기"; return; } store([]); table(); };
+  }
+  return {
+    init(c) { cfg = c; $t("tLink").onclick = () => { $t("tModal").classList.remove("hidden"); lock(); }; $t("tModal").onclick = e => { if (e.target.id === "tModal") close(); }; },
+    save(rec) { const l = load(); l.push({ ...rec, time: Date.now() }); return store(l); },
+  };
+})();
+// ===== 게임 =====
+Teacher.init({
+  key: "word-match-results", name: "영어짝맞추기", columns: ["시도 횟수", "걸린 시간"],
+  summary: l => l.length ? [`평균 시도 ${(l.reduce((s, r) => s + r.시도, 0) / l.length).toFixed(1)}번`] : [],
+});
+
+const $ = id => document.getElementById(id);
+let open = [], tries = 0, pairs = 0, busy = false, t0 = 0, sec = 0, student;
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function fmtTime(s) { return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; }
+
+function start() {
+  const id = $("sid").value.trim(), name = $("sname").value.trim();
+  if (!id || !name) { $("whoWarn").textContent = "모둠 번호와 닉네임을 적어 주세요."; $("startBox").classList.remove("shake"); void $("startBox").offsetWidth; $("startBox").classList.add("shake"); return; }
+  student = { 모둠: id, 닉네임: name }; $("whoWarn").textContent = ""; audio();   // 게임 중에는 배경음 없이 효과음만
+  $("me").textContent = `${id} ${name}`; $("startBox").classList.add("hidden"); $("board").classList.remove("hidden");
+  build();
+}
+function build() {
+  open = []; tries = 0; pairs = 0; busy = false; t0 = Date.now();
+  $("msg").textContent = ""; $("submitMsg").textContent = ""; $("againBtn").classList.add("hidden"); $("submitBtn").classList.add("hidden"); updateStats();
+  const cards = shuffle(WORDS.flatMap(([en, ko], id) => [{ id, text: en, lang: "en" }, { id, text: ko, lang: "ko" }]));
+  const grid = $("grid"); grid.innerHTML = "";
+  cards.forEach(c => {
+    const b = document.createElement("button"); b.className = "card"; b.dataset.id = c.id; b.dataset.lang = c.lang;
+    b.innerHTML = `<div class="inner"><div class="face back">?</div><div class="face front ${c.lang}">${c.text}</div></div>`;
+    b.onclick = () => flip(b, c); grid.appendChild(b);
+  });
+}
+function updateStats() { $("tries").textContent = `시도 ${tries}번`; $("pairs").textContent = `찾은 짝 ${pairs} / ${WORDS.length}`; }
+function flip(el, c) {
+  if (busy || el.classList.contains("flip") || el.classList.contains("done")) return;
+  el.classList.add("flip"); sfx.flip(); if (c.lang === "en") speak(c.text);
+  open.push(el);
+  if (open.length < 2) return;
+  tries++; updateStats();
+  const [a, b] = open;
+  if (a.dataset.id === b.dataset.id && a.dataset.lang !== b.dataset.lang) {
+    a.classList.add("done"); b.classList.add("done"); open = []; pairs++; updateStats(); sfx.match();
+    $("msg").textContent = "Good!";
+    if (pairs === WORDS.length) {
+      sec = Math.round((Date.now() - t0) / 1000); setTimeout(sfx.win, 300);
+      $("msg").textContent = `완료! ${tries}번 만에 모두 찾았어요 🎉 (${fmtTime(sec)})`;
+      $("submitBtn").disabled = false; $("submitBtn").textContent = "제출하기";
+      $("submitBtn").classList.remove("hidden"); $("againBtn").classList.remove("hidden");
+    }
+  } else {
+    busy = true; setTimeout(() => { sfx.miss(); a.classList.remove("flip"); b.classList.remove("flip"); open = []; busy = false; }, 1000);
+    $("msg").textContent = "";
+  }
+}
+$("submitBtn").onclick = () => {
+  const ok = Teacher.save({ ...student, "시도 횟수": tries + "번", 시도: tries, "걸린 시간": fmtTime(sec) });
+  sfx.match(); $("submitBtn").disabled = true; $("submitBtn").textContent = "제출 완료 ✓";
+  $("submitMsg").textContent = ok ? "제출했어요! 선생님이 결과를 확인할 수 있어요." : "이 브라우저에서는 저장이 막혀 있어요.";
+};
+$("startBtn").onclick = start;
+$("sname").onkeydown = e => { if (e.key === "Enter") start(); };
+$("againBtn").onclick = () => build();
+</script>
+</body>
+</html>

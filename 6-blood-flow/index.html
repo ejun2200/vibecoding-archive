@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피는 어디로 흐를까?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #fff4f2; --ink: #4a2a2a; --red: #e0453a; --blue: #3d6fd8; --pink: #f7c9c3; --gold: #f2b134; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 16px; font-family: "Gowun Dodum", "Malgun Gothic", sans-serif; color: var(--ink);
+         background: radial-gradient(circle at 100% 0, #ffe1dc 0, transparent 40%), radial-gradient(circle at 0 100%, #e1ebff 0, transparent 40%), var(--bg);
+         display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 560px; text-align: center; position: relative; }
+  .sound { position: absolute; top: 4px; right: 0; border: 0; border-radius: 999px; padding: 8px 14px; background: #fff; font-family: "Jua", sans-serif; font-size: 15px; cursor: pointer; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 32px; margin: 46px 0 4px; }
+  .sub { margin: 0 0 10px; font-size: 16px; color: #8a6060; }
+  .board { background: #fff; border-radius: 24px; padding: 8px; box-shadow: 0 10px 30px rgba(150,60,50,.1); }
+  svg { width: 100%; height: auto; display: block; }
+  .where { font-family: "Jua", sans-serif; font-size: 34px; margin: 12px 0 2px; }
+  .desc { font-size: 19px; min-height: 52px; line-height: 1.5; margin: 0 0 10px; }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn { font-family: "Jua", sans-serif; font-size: 21px; border: 0; border-radius: 14px; padding: 13px 26px; cursor: pointer; color: #fff; background: var(--red); box-shadow: 0 4px 0 #a5322a; }
+  .btn.alt { background: var(--blue); box-shadow: 0 4px 0 #2a4f9e; }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .quiz { margin-top: 16px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .qc { font-family: "Jua", sans-serif; font-size: 19px; padding: 10px 14px; border-radius: 12px; border: 2px solid #e9b7b0; background: #fff; color: var(--ink); cursor: pointer; }
+  .qc.done { background: #ffe1dc; border-color: var(--red); color: #b9372d; }
+  .seq { font-family: "Jua", sans-serif; font-size: 18px; margin-top: 10px; min-height: 28px; color: #8a6060; }
+  .qmsg { font-family: "Jua", sans-serif; font-size: 22px; min-height: 30px; margin-top: 8px; }
+  .hidden { display: none; }
+  .beat { animation: beat .45s; transform-origin: 180px 230px; }
+  @keyframes beat { 30% { transform: scale(1.05); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="sound" id="soundBtn">🔊 소리 켜짐</button>
+  <h1>피는 어디로 흐를까? ❤️</h1>
+  <p class="sub">그림의 왼쪽이 몸의 오른쪽이에요 (마주 보고 그린 그림)</p>
+  <div class="board">
+    <svg viewBox="0 0 360 470" id="svg" aria-label="심장, 폐, 온몸의 혈액 순환 경로">
+      <!-- 폐 -->
+      <ellipse cx="105" cy="75" rx="62" ry="48" fill="#f9d7d2"/><ellipse cx="255" cy="75" rx="62" ry="48" fill="#f9d7d2"/>
+      <text x="180" y="30" font-family="Jua" font-size="18" text-anchor="middle" fill="#b9615a">폐</text>
+      <!-- 온몸 -->
+      <rect x="60" y="392" width="240" height="56" rx="28" fill="#f1e2c9"/>
+      <text x="180" y="427" font-family="Jua" font-size="18" text-anchor="middle" fill="#8a6a3e">온몸</text>
+      <!-- 혈관 -->
+      <g fill="none" stroke-width="10" stroke-linecap="round" opacity=".55">
+        <path d="M150 250 C 120 190, 120 150, 120 110" stroke="var(--blue)"/>
+        <path d="M240 110 C 240 150, 230 170, 220 190" stroke="var(--red)"/>
+        <path d="M215 280 C 280 300, 280 360, 230 395" stroke="var(--red)"/>
+        <path d="M130 395 C 80 360, 80 230, 140 200" stroke="var(--blue)"/>
+      </g>
+      <!-- 심장 -->
+      <g id="heart">
+        <path d="M180 330 C 90 270, 95 175, 145 170 C 165 168, 178 180, 180 192 C 182 180, 195 168, 215 170 C 265 175, 270 270, 180 330 Z" fill="#f08c84"/>
+        <line x1="180" y1="195" x2="180" y2="318" stroke="#fff" stroke-width="3"/>
+        <line x1="120" y1="240" x2="240" y2="240" stroke="#fff" stroke-width="3"/>
+      </g>
+      <g font-family="Jua" font-size="14" text-anchor="middle" fill="#fff">
+        <text x="148" y="222">우심방</text><text x="212" y="222">좌심방</text>
+        <text x="152" y="275">우심실</text><text x="208" y="275">좌심실</text>
+      </g>
+      <g font-family="Jua" font-size="13" fill="#6b4a4a">
+        <text x="74" y="160">폐동맥</text><text x="250" y="160">폐정맥</text>
+        <text x="262" y="350">대동맥</text><text x="40" y="320">대정맥</text>
+      </g>
+      <circle id="drop" r="13" stroke="#fff" stroke-width="3"/>
+    </svg>
+  </div>
+  <div class="where" id="where"></div>
+  <p class="desc" id="desc"></p>
+  <div class="btns">
+    <button class="btn" id="nextBtn">다음 ▶</button>
+    <button class="btn alt" id="quizBtn">순서 맞히기</button>
+  </div>
+  <div class="quiz hidden" id="quiz">
+    <div class="qmsg" id="qmsg">우심방부터 순서대로 눌러 보세요!</div>
+    <div class="cards" id="cards"></div>
+    <div class="seq" id="seq"></div>
+  </div>
+</div>
+
+<script>
+// ===== 경로 (선생님 교과에 맞게 바꾸세요) =====
+const PATH = [
+  { name: "우심방", x: 148, y: 207, o2: false, d: "온몸을 돌고 온 피가 들어와요. 산소가 적은 피예요." },
+  { name: "우심실", x: 152, y: 262, o2: false, d: "우심실이 수축해 피를 폐로 내보내요." },
+  { name: "폐동맥", x: 125, y: 160, o2: false, d: "심장에서 폐로 가는 혈관이에요. 동맥이지만 산소가 적은 피가 흘러요!" },
+  { name: "폐", x: 180, y: 80, o2: true, d: "이산화 탄소를 내보내고 산소를 받아요. 피가 빨갛게 바뀌어요!" },
+  { name: "폐정맥", x: 238, y: 140, o2: true, d: "폐에서 심장으로 오는 혈관이에요. 산소가 많은 피가 흘러요." },
+  { name: "좌심방", x: 212, y: 207, o2: true, d: "폐에서 돌아온 산소가 많은 피가 들어와요." },
+  { name: "좌심실", x: 208, y: 262, o2: true, d: "가장 두꺼운 벽으로 힘차게 수축해 온몸으로 피를 보내요." },
+  { name: "대동맥", x: 268, y: 330, o2: true, d: "심장에서 온몸으로 가는 가장 굵은 동맥이에요." },
+  { name: "온몸", x: 180, y: 420, o2: false, d: "온몸의 세포에 산소와 영양소를 주고 이산화 탄소를 받아요. 피가 파랗게 바뀌어요!" },
+  { name: "대정맥", x: 82, y: 300, o2: false, d: "온몸에서 심장으로 돌아오는 굵은 정맥이에요." },
+];
+
+// ===== 소리 (파일 없이 웹 오디오) =====
+let ctx = null, master = null, soundOn = true;
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.7; master.connect(ctx.destination); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+function thump(start, f = 70, vol = 0.5) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(f * 1.6, c.currentTime + start); o.frequency.exponentialRampToValueAtTime(f, c.currentTime + start + 0.12);
+  g.gain.setValueAtTime(vol, c.currentTime + start); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + start + 0.25);
+  o.connect(g); g.connect(master); o.start(c.currentTime + start); o.stop(c.currentTime + start + 0.3);
+}
+function tone(f, start, dur, type = "triangle", vol = 0.15) {
+  if (!soundOn) return; const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, c.currentTime + start); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + start + dur);
+  o.connect(g); g.connect(master); o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + 0.02);
+}
+const sfx = {
+  heart() { thump(0, 70, 0.55); thump(0.18, 60, 0.4); },
+  right() { tone(784, 0, 0.12); tone(1047, 0.08, 0.2); },
+  wrong() { tone(200, 0, 0.25, "sawtooth", 0.12); },
+  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.3, "triangle", 0.18)); },
+};
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐"; if (soundOn) audio(); };
+
+// ===== 따라가기 =====
+const $ = id => document.getElementById(id);
+let step = 0, anim = null;
+function place(i, animate) {
+  const p = PATH[i], drop = $("drop");
+  const color = p.o2 ? "var(--red)" : "var(--blue)";
+  if (!animate) { drop.setAttribute("cx", p.x); drop.setAttribute("cy", p.y); }
+  else {
+    const from = { x: +drop.getAttribute("cx"), y: +drop.getAttribute("cy") }, t0 = performance.now();
+    cancelAnimationFrame(anim);
+    const go = t => { const k = Math.min(1, (t - t0) / 600), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      drop.setAttribute("cx", from.x + (p.x - from.x) * e); drop.setAttribute("cy", from.y + (p.y - from.y) * e); if (k < 1) anim = requestAnimationFrame(go); };
+    anim = requestAnimationFrame(go);
+  }
+  drop.setAttribute("fill", color);
+  $("where").textContent = `${i + 1}. ${p.name}`; $("where").style.color = p.o2 ? "#d43b30" : "#2f5fc4";
+  $("desc").textContent = p.d;
+  const h = $("heart"); h.classList.remove("beat"); void h.getBBox(); h.classList.add("beat");
+}
+$("nextBtn").onclick = () => { step = (step + 1) % PATH.length; place(step, true); sfx.heart(); };
+
+// ===== 순서 맞히기 =====
+let qi = 0, qMiss = 0;
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+$("quizBtn").onclick = () => {
+  qi = 0; qMiss = 0; $("quiz").classList.remove("hidden"); $("qmsg").textContent = "우심방부터 순서대로 눌러 보세요!"; $("seq").textContent = "";
+  const box = $("cards"); box.innerHTML = "";
+  shuffle(PATH.map(p => p.name)).forEach(n => { const b = document.createElement("button"); b.className = "qc"; b.textContent = n; b.onclick = () => pick(b, n); box.appendChild(b); });
+  $("quiz").scrollIntoView({ behavior: "smooth" });
+};
+function pick(btn, n) {
+  if (btn.classList.contains("done")) return;
+  if (n === PATH[qi].name) {
+    btn.classList.add("done"); sfx.right(); place(qi, true);
+    $("seq").textContent = PATH.slice(0, qi + 1).map(p => p.name).join(" → ");
+    qi++;
+    if (qi === PATH.length) { sfx.win(); $("qmsg").textContent = qMiss === 0 ? "완벽해요! 한 번도 틀리지 않았어요 🎉" : `완성! (틀린 횟수 ${qMiss}번)`; }
+  } else { qMiss++; sfx.wrong(); $("qmsg").textContent = `${PATH[qi - 1] ? PATH[qi - 1].name + " 다음은?" : "처음은 어디일까요?"} 다시 생각해 봐요!`; }
+}
+place(0, false);
+</script>
+</body>
+</html>
