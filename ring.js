@@ -99,7 +99,7 @@
       blurb: c.querySelector('p')?.textContent.trim() || '',
       note: c.querySelector('.cnote')?.textContent.trim() || '',
       href: c.querySelector('.btn.open')?.getAttribute('href') || '#',
-      key: c.querySelector('.btn.copy')?.dataset.k || '',
+      key: c.querySelector('.btn.copy')?.dataset.k || c.dataset.k || '',
       look: LOOKS[paletteAt++ % LOOKS.length],
     }));
     const m = real.length;
