@@ -25,6 +25,14 @@
       light: 'linear-gradient(110deg, rgba(255,255,255,0.4) 0%, transparent 42%)' },
   ];
 
+  // The same glass cards in blue, mint and sky, for a section marked data-looks="cool".
+  const COOL = [
+    { tones: ['#e3f0fd', '#c8e0fa', '#abcdf5', '#90b9ec'], angle: 168, glow: '#abcdf5' },
+    { tones: ['#e0f7f1', '#c2ecdf', '#a2dfcd', '#86cfbb'], angle: 205, glow: '#a2dfcd' },
+    { tones: ['#e6ebfd', '#cdd7fa', '#b3c1f4', '#9aabea'], angle: 180, glow: '#b3c1f4' },
+    { tones: ['#dff5fb', '#c0e8f5', '#b2dcf3', '#a9cdf0'], angle: 145, glow: '#b2dcf3' },
+  ];
+
   /* where a card stands at distance a from the front, in half-card steps */
   const PATH = {
     x: [0, 0.56, 1.02, 1.36, 1.62, 1.78],
@@ -93,14 +101,17 @@
     const grid = sec.querySelector('.grid');
     const src = [...sec.querySelectorAll('.card')];
     if (!grid || !src.length) return;
-    const real = src.map(c => ({
+    const cool = sec.dataset.looks === 'cool';
+    const real = src.map((c, k) => ({
       tag: c.querySelector('.tag')?.textContent.trim() || '',
       title: c.querySelector('h3')?.textContent.trim() || '',
       blurb: c.querySelector('p')?.textContent.trim() || '',
       note: c.querySelector('.cnote')?.textContent.trim() || '',
       href: c.querySelector('.btn.open')?.getAttribute('href') || '#',
       key: c.querySelector('.btn.copy')?.dataset.k || c.dataset.k || '',
-      look: LOOKS[paletteAt++ % LOOKS.length],
+      img: c.dataset.img || '',
+      dl: c.querySelector('.btn.dl')?.getAttribute('download') || '',
+      look: cool ? COOL[k % COOL.length] : LOOKS[paletteAt++ % LOOKS.length],
     }));
     const m = real.length;
     // A ring needs at least five places to read as a ring: short sections
@@ -138,7 +149,7 @@
       const t = h => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},0.72)`;
       el.style.backgroundImage = `linear-gradient(${it.look.angle}deg, ${t(a)} 0%, ${t(b)} 34%, ${t(c)} 68%, ${t(d)} 100%)`;
       const dots = Array.from({ length: m }, (_, k) => `<i class="${k === it.ri ? 'on' : ''}"></i>`).join('');
-      el.innerHTML = `<img class="rprev" src="thumbs/${esc(it.key)}.jpg" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><div class="in">
+      el.innerHTML = `<img class="rprev" src="${esc(it.img || `thumbs/${it.key}.jpg`)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()"><div class="in">
         <div class="hd"><span class="rtag">${esc(it.tag)}</span><span class="rdots" aria-hidden="true">${dots}</span></div>
         <div class="mid">
           <h3 class="rttl">${esc(it.title)}</h3>
@@ -147,12 +158,12 @@
         </div>
         <div class="rbtns">
           <a class="rbtn open" href="${esc(it.href)}" target="_blank" rel="noopener">열어 보기 ↗</a>
-          <button class="rbtn copy" type="button">프롬프트 복사</button>
+          ${it.dl ? `<a class="rbtn copy" href="${esc(it.href)}" download="${esc(it.dl)}">파일 받기</a>` : '<button class="rbtn copy" type="button">프롬프트 복사</button>'}
         </div></div>`;
       // A card without a prompt gets no copy button.
-      if (!PROMPTS[it.key]) el.querySelector('.rbtn.copy').hidden = true;
+      if (!it.dl && !PROMPTS[it.key]) el.querySelector('.rbtn.copy').hidden = true;
       // On a side card the buttons just bring that card to the front.
-      el.querySelector('.rbtn.copy').addEventListener('click', e => { if (i !== front) return; e.stopPropagation(); doCopy(e.currentTarget, it); });
+      el.querySelector('.rbtn.copy').addEventListener('click', e => { if (i !== front || (it.dl && drag.moved)) { if (it.dl) e.preventDefault(); return; } e.stopPropagation(); if (!it.dl) doCopy(e.currentTarget, it); });
       el.querySelector('.rbtn.open').addEventListener('click', e => { if (i !== front || drag.moved) { e.preventDefault(); return; } e.stopPropagation(); });
       el.addEventListener('click', () => pick(i));
       axis.appendChild(el);

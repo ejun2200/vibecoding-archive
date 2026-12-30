@@ -108,7 +108,7 @@ header .lead b{color:var(--ink);font-weight:600}
 .btns{display:flex;gap:8px}
 .btn{flex:1;font:600 15px var(--kr);border:0;border-radius:10px;padding:12px 10px;text-align:center;cursor:pointer;text-decoration:none}
 .btn.open{background:var(--ink);color:#fff}
-.btn.copy{background:var(--faint);color:var(--ink)}
+.btn.copy,.btn.dl{background:var(--faint);color:var(--ink)}
 summary{cursor:pointer;color:var(--muted);font:13px var(--kr)}
 pre{white-space:pre-wrap;font:13px/1.65 var(--kr);background:var(--page);border-radius:8px;padding:14px;margin-top:10px;max-height:300px;overflow:auto}
 
@@ -141,16 +141,3 @@ header .lead b{font-weight:800}
 .rbtn{font-weight:700}
 .ring-bar p{font-weight:700}
 .ring-bar .cnt{font-weight:600}
-
-/* ---- 맨 아래: 연수 실습용 완성 파일 ---- */
-.kit{margin-top:88px;scroll-margin-top:24px;padding-top:28px;border-top:1px solid rgba(42,34,48,.1)}
-.kit h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.045em}
-.kit .desc{color:var(--muted);margin-top:10px}
-.kits{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:28px}
-.kits article{display:flex;flex-direction:column;background:#fff;border-radius:16px;padding:14px 14px 16px}
-.kits img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:10px}
-.kits h3{font-size:19px;font-weight:800;letter-spacing:-.04em;margin-top:14px}
-.kits p{color:var(--muted);font-size:15px;margin:2px 0 14px}
-.kits .btns{margin-top:auto}.kits .btn{font-size:14px;white-space:nowrap}
-@media (max-width:1000px){.kits{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.kits{grid-template-columns:1fr}}
